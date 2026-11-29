@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guías de Cirugía Veterinaria</title>
+<style>
+  :root{
+    --bg:#f4f1ec;
+    --panel:#ffffff;
+    --ink:#2d2a26;
+    --muted:#7a736a;
+    --accent:#3f7d6e;      /* verde quirófano suave */
+    --accent-soft:#e7f1ee;
+    --accent-dark:#2c5c50;
+    --line:#e6e0d8;
+    --key:#2563a8;         /* dato clave */
+    --key-soft:#e7eff8;
+    --trap:#c0453b;        /* trampa de examen */
+    --trap-soft:#fbe9e7;
+    --rule:#9a6b00;        /* regla para recordar */
+    --rule-soft:#fbf1dc;
+    --note:#6d4c9f;        /* notitas */
+    --note-soft:#f0eaf8;
+    --radius:14px;
+    --shadow:0 6px 24px rgba(45,42,38,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.6;
+    display:flex;
+    min-height:100vh;
+  }
+
+  /* ---------- Barra lateral ---------- */
+  aside{
+    width:290px;
+    flex:0 0 290px;
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    position:sticky;
+    top:0;
+  }
+  .brand{
+    padding:22px 20px 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand h1{
+    font-size:19px;
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:9px;
+  }
+  .brand .sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .search{
+    padding:14px 16px 6px;
+  }
+  .search input{
+    width:100%;
+    padding:9px 12px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    font-size:14px;
+    background:#faf8f4;
+  }
+  .search input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .classlist{
+    flex:1;
+    overflow-y:auto;
+    padding:8px 10px 10px;
+  }
+  .classlist .empty{
+    color:var(--muted);
+    font-size:13px;
+    padding:14px 10px;
+    text-align:center;
+  }
+  .classitem{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:14.5px;
+    color:var(--ink);
+    margin-bottom:3px;
+    border:1px solid transparent;
+  }
+  .classitem:hover{background:#f7f4ef}
+  .classitem.active{background:var(--accent-soft);border-color:#cfe4dd;color:var(--accent-dark);font-weight:600}
+  .classitem .num{
+    flex:0 0 26px;height:26px;
+    background:var(--accent);color:#fff;
+    border-radius:8px;font-size:12.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .classitem.active .num{background:var(--accent-dark)}
+  .classitem .ttl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sidebar-foot{padding:12px 16px;border-top:1px solid var(--line)}
+  .btn{
+    border:none;border-radius:10px;cursor:pointer;
+    font-size:14px;font-weight:600;padding:10px 14px;
+    display:inline-flex;align-items:center;gap:7px;justify-content:center;
+  }
+  .btn-primary{background:var(--accent);color:#fff;width:100%}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-ghost{background:transparent;color:var(--muted);padding:6px 10px;font-weight:500}
+  .btn-ghost:hover{color:var(--ink);background:#f0ece6}
+  .btn-danger{background:transparent;color:var(--trap);border:1px solid #efc9c5}
+  .btn-danger:hover{background:var(--trap-soft)}
+
+  /* ---------- Contenido ---------- */
+  main{flex:1;min-width:0;height:100vh;overflow-y:auto}
+  .content-wrap{max-width:860px;margin:0 auto;padding:40px 40px 100px}
+
+  .welcome{text-align:center;padding:80px 20px;color:var(--muted)}
+  .welcome .big{font-size:52px;margin-bottom:10px}
+  .welcome h2{color:var(--ink);font-size:24px;margin:6px 0}
+
+  .guide-head{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    gap:16px;margin-bottom:6px;flex-wrap:wrap;
+  }
+  .guide-head .meta{font-size:13px;color:var(--muted)}
+  .guide-head h2{font-size:30px;margin:4px 0 0;line-height:1.25}
+  .guide-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+  .guide-body{margin-top:26px}
+  .guide-body h3{font-size:21px;margin:30px 0 10px;color:var(--accent-dark);border-bottom:2px solid var(--accent-soft);padding-bottom:6px}
+  .guide-body h4{font-size:17px;margin:20px 0 6px}
+  .guide-body p{margin:10px 0}
+  .guide-body ul,.guide-body ol{margin:10px 0;padding-left:22px}
+  .guide-body li{margin:5px 0}
+  .guide-body table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px;background:var(--panel);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+  .guide-body th,.guide-body td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  .guide-body th{background:var(--accent-soft);color:var(--accent-dark)}
+  .guide-body code{background:#efece6;padding:2px 6px;border-radius:5px;font-size:13.5px}
+
+  /* Cajas callout */
+  .callout{border-radius:12px;padding:14px 16px 14px 16px;margin:16px 0;border-left:5px solid;font-size:15px}
+  .callout .lbl{font-weight:700;display:block;margin-bottom:4px;font-size:13px;letter-spacing:.3px;text-transform:uppercase}
+  .callout.key{background:var(--key-soft);border-color:var(--key)}
+  .callout.key .lbl{color:var(--key)}
+  .callout.trap{background:var(--trap-soft);border-color:var(--trap)}
+  .callout.trap .lbl{color:var(--trap)}
+  .callout.rule{background:var(--rule-soft);border-color:var(--rule)}
+  .callout.rule .lbl{color:var(--rule)}
+
+  /* Acordeón */
+  details.acc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden;box-shadow:var(--shadow)}
+  details.acc>summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px;color:var(--accent-dark)}
+  details.acc>summary::-webkit-details-marker{display:none}
+  details.acc>summary::before{content:"▸";transition:transform .2s;color:var(--accent)}
+  details.acc[open]>summary::before{transform:rotate(90deg)}
+  details.acc .acc-body{padding:2px 18px 16px}
+
+  /* Flashcards */
+  .cards-row{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}
+  .flip{perspective:1000px;width:220px;height:140px;cursor:pointer}
+  .flip-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+  .flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .flip-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;box-shadow:var(--shadow);font-size:14.5px}
+  .flip-front{background:var(--accent);color:#fff;font-weight:600}
+  .flip-back{background:var(--panel);color:var(--ink);transform:rotateY(180deg);border:1px solid var(--line)}
+
+  /* Notitas */
+  .notes-box{margin-top:34px;background:var(--note-soft);border:1px dashed #cdbce8;border-radius:12px;padding:16px 18px}
+  .notes-box .lbl{font-weight:700;color:var(--note);display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .notes-box textarea{width:100%;min-height:90px;border:1px solid #dccef0;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14.5px;background:#fff;resize:vertical}
+  .notes-box textarea:focus{outline:2px solid #e3d8f5}
+  .notes-saved{font-size:12px;color:var(--note);margin-top:6px;height:16px}
+
+  /* Modal editor */
+  .overlay{position:fixed;inset:0;background:rgba(45,42,38,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel);border-radius:16px;width:100%;max-width:720px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal-head h3{margin:0;font-size:18px}
+  .modal-body{padding:20px 22px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .field input,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14.5px;background:#faf8f4}
+  .field textarea{min-height:260px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55}
+  .field input:focus,.field textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .hint code{background:#efece6;padding:1px 5px;border-radius:4px}
+  .modal-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+  @media(max-width:820px){
+    body{flex-direction:column}
+    aside{width:100%;flex:none;height:auto;position:relative}
+    .classlist{max-height:240px}
+    main{height:auto}
+    .content-wrap{padding:24px 18px 80px}
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <h1>🩺 Cirugía Veterinaria</h1>
+    <div class="sub">Mis guías de estudio</div>
+  </div>
+  <div class="search">
+    <input id="search" type="text" placeholder="🔍 Buscar clase o palabra...">
+  </div>
+  <div class="classlist" id="classlist"></div>
+  <div class="sidebar-foot">
+    <button class="btn btn-primary" id="newBtn">＋ Nueva clase</button>
+  </div>
+</aside>
+
+<main>
+  <div class="content-wrap" id="content"></div>
+</main>
+
+<!-- Modal editor -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Nueva clase</h3>
+      <button class="btn btn-ghost" id="closeModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Título de la clase</label>
+        <input id="fTitle" type="text" placeholder="Ej: Principios de asepsia y antisepsia">
+      </div>
+      <div class="field">
+        <label>Tema / número (opcional)</label>
+        <input id="fTopic" type="text" placeholder="Ej: Tema 2 · Preparación del paciente">
+      </div>
+      <div class="field">
+        <label>Contenido de la guía</label>
+        <textarea id="fBody" placeholder="Escribe aquí. Puedes usar formato sencillo (ver ayuda abajo)."></textarea>
+        <div class="hint">
+          Formato rápido:
+          <code># Título</code> ·
+          <code>## Subtítulo</code> ·
+          <code>- lista</code> ·
+          <code>**negrita**</code> ·
+          <code>[clave] texto</code> (dato clave) ·
+          <code>[trampa] texto</code> ·
+          <code>[regla] texto</code> ·
+          <code>[flip] pregunta :: respuesta</code> (tarjeta) ·
+          <code>[acordeon] Título :: contenido</code>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="deleteBtn" style="display:none">🗑 Eliminar clase</button>
+      <div style="flex:1"></div>
+      <button class="btn btn-ghost" id="cancelBtn">Cancelar</button>
+      <button class="btn btn-primary" id="saveBtn" style="width:auto">Guardar guía</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = "cirugiaVet_guias_v1";
+const NOTES_KEY = "cirugiaVet_notas_v1";
+
+let classes = load();
+let notes = loadNotes();
+let activeId = null;
+let editId = null;
+
+function load(){
+  try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch(e){ return []; }
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(classes)); }
+function loadNotes(){
+  try{ return JSON.parse(localStorage.getItem(NOTES_KEY)) || {}; }
+  catch(e){ return {}; }
+}
+function saveNotes(){ localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); }
+function uid(){ return "c"+Date.now()+Math.random().toString(16).slice(2,6); }
+
+/* ---------- Mini-parser de contenido ---------- */
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function inline(s){
+  s = esc(s);
+  s = s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+  s = s.replace(/`(.+?)`/g,"<code>$1</code>");
+  // Re-habilitar un set pequeño de etiquetas seguras escritas en el contenido
+  s = s.replace(/&lt;b&gt;/g,"<strong>").replace(/&lt;\/b&gt;/g,"</strong>");
+  s = s.replace(/&lt;br\s*\/?&gt;/g,"<br>");
+  return s;
+}
+function render(raw){
+  const lines = (raw||"").split("\n");
+  let html = "", listType = null, tableBuf = [];
+
+  function closeList(){ if(listType){ html += `</${listType}>`; listType=null; } }
+  function flushTable(){
+    if(!tableBuf.length) return;
+    let rows = tableBuf.map(r=>r.replace(/^\||\|$/g,"").split("|").map(c=>c.trim()));
+    rows = rows.filter(r=>!r.every(c=>/^-+$/.test(c)||c===""));
+    if(rows.length){
+      html += "<table><thead><tr>"+rows[0].map(c=>`<th>${inline(c)}</th>`).join("")+"</tr></thead><tbody>";
+      for(let i=1;i<rows.length;i++){
+        html += "<tr>"+rows[i].map(c=>`<td>${inline(c)}</td>`).join("")+"</tr>";
+      }
+      html += "</tbody></table>";
+    }
+    tableBuf = [];
+  }
+
+  for(let line of lines){
+    const t = line.trim();
+    if(t.startsWith("|")){ tableBuf.push(t); continue; }
+    else flushTable();
+
+    if(t===""){ closeList(); continue; }
+
+    let m;
+    if(m = t.match(/^###\s+(.*)/)){ closeList(); html+=`<h4>${inline(m[1])}</h4>`; }
+    else if(m = t.match(/^##\s+(.*)/)){ closeList(); html+=`<h3>${inline(m[1])}</h3>`; }
+    else if(m = t.match(/^#\s+(.*)/)){ closeList(); html+=`<h3>${inline(m[1])}</h3>`; }
+    else if(m = t.match(/^\[clave\]\s*(.*)/i)){ closeList(); html+=`<div class="callout key"><span class="lbl">💡 Dato clave</span>${inline(m[1])}</div>`; }
+    else if(m = t.match(/^\[trampa\]\s*(.*)/i)){ closeList(); html+=`<div class="callout trap"><span class="lbl">⚠️ Trampa de examen</span>${inline(m[1])}</div>`; }
+    else if(m = t.match(/^\[regla\]\s*(.*)/i)){ closeList(); html+=`<div class="callout rule"><span class="lbl">🔑 Regla para recordar</span>${inline(m[1])}</div>`; }
+    else if(m = t.match(/^\[flip\]\s*(.*?)\s*::\s*(.*)/i)){
+      closeList();
+      html+=`<div class="cards-row"><div class="flip" onclick="this.classList.toggle('flipped')"><div class="flip-inner"><div class="flip-face flip-front">${inline(m[1])}</div><div class="flip-face flip-back">${inline(m[2])}</div></div></div></div>`;
+    }
+    else if(m = t.match(/^\[acordeon\]\s*(.*?)\s*::\s*(.*)/i)){
+      closeList();
+      html+=`<details class="acc"><summary>${inline(m[1])}</summary><div class="acc-body">${inline(m[2])}</div></details>`;
+    }
+    else if(m = t.match(/^[-*]\s+(.*)/)){
+      if(listType!=="ul"){ closeList(); html+="<ul>"; listType="ul"; }
+      html+=`<li>${inline(m[1])}</li>`;
+    }
+    else if(m = t.match(/^\d+\.\s+(.*)/)){
+      if(listType!=="ol"){ closeList(); html+="<ol>"; listType="ol"; }
+      html+=`<li>${inline(m[1])}</li>`;
+    }
+    else { closeList(); html+=`<p>${inline(t)}</p>`; }
+  }
+  flushTable(); closeList();
+  return html;
+}
+
+/* ---------- Render barra lateral ---------- */
+function renderList(filter=""){
+  const el = document.getElementById("classlist");
+  const f = filter.toLowerCase().trim();
+  let items = classes;
+  if(f){
+    items = classes.filter(c =>
+      (c.title||"").toLowerCase().includes(f) ||
+      (c.topic||"").toLowerCase().includes(f) ||
+      (c.body||"").toLowerCase().includes(f)
+    );
+  }
+  if(!items.length){
+    el.innerHTML = `<div class="empty">${classes.length? "Sin resultados." : "Aún no tienes clases.<br>Crea la primera 👇"}</div>`;
+    return;
+  }
+  el.innerHTML = items.map((c,i)=>{
+    const idx = classes.indexOf(c)+1;
+    return `<div class="classitem ${c.id===activeId?'active':''}" onclick="openClass('${c.id}')">
+      <span class="num">${idx}</span>
+      <span class="ttl">${esc(c.title||'(sin título)')}</span>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- Render contenido ---------- */
+function renderContent(){
+  const el = document.getElementById("content");
+  if(!activeId){
+    el.innerHTML = `<div class="welcome">
+      <div class="big">🩺📚</div>
+      <h2>Tus guías de Cirugía Veterinaria</h2>
+      <p>Selecciona una clase a la izquierda<br>o crea una nueva para empezar.</p>
+    </div>`;
+    return;
+  }
+  const c = classes.find(x=>x.id===activeId);
+  if(!c){ activeId=null; renderContent(); return; }
+  const idx = classes.indexOf(c)+1;
+  const note = notes[c.id] || "";
+  el.innerHTML = `
+    <div class="guide-head">
+      <div>
+        <div class="meta">Clase ${idx}${c.topic? " · "+esc(c.topic):""}</div>
+        <h2>${esc(c.title||'(sin título)')}</h2>
+      </div>
+      <div class="guide-actions">
+        <button class="btn btn-ghost" onclick="editClass('${c.id}')">✏️ Editar</button>
+      </div>
+    </div>
+    <div class="guide-body">${render(c.body)}</div>
+    <div class="notes-box">
+      <div class="lbl">📝 Mis notitas</div>
+      <textarea id="noteArea" placeholder="Escribe aquí tus apuntes personales de esta clase...">${esc(note)}</textarea>
+      <div class="notes-saved" id="noteSaved"></div>
+    </div>`;
+
+  const ta = document.getElementById("noteArea");
+  let tmr;
+  ta.addEventListener("input",()=>{
+    clearTimeout(tmr);
+    tmr = setTimeout(()=>{
+      notes[c.id] = ta.value;
+      saveNotes();
+      const s = document.getElementById("noteSaved");
+      s.textContent = "✓ Guardado";
+      setTimeout(()=>{ if(s) s.textContent=""; }, 1500);
+    }, 400);
+  });
+}
+
+function openClass(id){ activeId=id; renderList(document.getElementById("search").value); renderContent(); window.scrollTo(0,0); document.querySelector("main").scrollTo(0,0); }
+
+/* ---------- Modal ---------- */
+function openModal(isEdit){
+  document.getElementById("overlay").classList.add("show");
+  document.getElementById("modalTitle").textContent = isEdit? "Editar clase" : "Nueva clase";
+  document.getElementById("deleteBtn").style.display = isEdit? "inline-flex":"none";
+}
+function closeModal(){
+  document.getElementById("overlay").classList.remove("show");
+  editId = null;
+}
+function newClass(){
+  editId = null;
+  document.getElementById("fTitle").value = "";
+  document.getElementById("fTopic").value = "";
+  document.getElementById("fBody").value = "";
+  openModal(false);
+  document.getElementById("fTitle").focus();
+}
+function editClass(id){
+  const c = classes.find(x=>x.id===id); if(!c) return;
+  editId = id;
+  document.getElementById("fTitle").value = c.title||"";
+  document.getElementById("fTopic").value = c.topic||"";
+  document.getElementById("fBody").value = c.body||"";
+  openModal(true);
+}
+function saveClass(){
+  const title = document.getElementById("fTitle").value.trim();
+  const topic = document.getElementById("fTopic").value.trim();
+  const body = document.getElementById("fBody").value;
+  if(!title){ alert("Ponle un título a la clase 🙂"); return; }
+  if(editId){
+    const c = classes.find(x=>x.id===editId);
+    c.title=title; c.topic=topic; c.body=body;
+    activeId = editId;
+  } else {
+    const id = uid();
+    classes.push({id,title,topic,body});
+    activeId = id;
+  }
+  save(); closeModal();
+  renderList(document.getElementById("search").value); renderContent();
+}
+function deleteClass(){
+  if(!editId) return;
+  if(!confirm("¿Eliminar esta clase? No se puede deshacer.")) return;
+  classes = classes.filter(x=>x.id!==editId);
+  delete notes[editId]; saveNotes();
+  if(activeId===editId) activeId = null;
+  save(); closeModal();
+  renderList(document.getElementById("search").value); renderContent();
+}
+
+/* ---------- Eventos ---------- */
+document.getElementById("newBtn").onclick = newClass;
+document.getElementById("closeModal").onclick = closeModal;
+document.getElementById("cancelBtn").onclick = closeModal;
+document.getElementById("saveBtn").onclick = saveClass;
+document.getElementById("deleteBtn").onclick = deleteClass;
+document.getElementById("overlay").onclick = (e)=>{ if(e.target.id==="overlay") closeModal(); };
+document.getElementById("search").addEventListener("input", e=> renderList(e.target.value));
+
+/* ---------- Contenido del Tema 1 ---------- */
+const GUIA_TEMA_1 = `# Cómo usar esta guía
+Esta guía integra los tres documentos del tema. Cada bloque está en un acordeón: haz clic para desplegarlo y así no ves todo el muro de texto de una vez. Al final tienes tarjetas de repaso, las trampas de examen y el plan de estudio.
+
+[clave] Idea madre de todo el tema: interpreta TENDENCIAS y relaciones fisiológicas, verifica la confiabilidad de la señal y confirma la respuesta a cada intervención. NUNCA decidas por un valor aislado.
+
+## Bloque A · El paciente y el perioperatorio
+
+[acordeon] A1 · El perioperatorio como un continuo :: El perioperatorio NO son tres cosas separadas: es un continuo clínico donde cada fase alimenta a la siguiente. <b>Preoperatorio</b> define estado basal, enfermedad, reserva fisiológica, riesgo y plan → determina qué monitorizar y qué cuidado postoperatorio hará falta. <b>Intraoperatorio</b> detecta cambios en oxigenación, ventilación, circulación, profundidad, temperatura → explica parte del postoperatorio y debe comunicarse en el handoff. <b>Postoperatorio</b> confirma recuperación de vía aérea, ventilación, circulación, temperatura, conciencia, analgesia y función. Idea fuerza: los riesgos de antes de la inducción determinan lo que se monitoriza después; los cambios intraoperatorios explican el postoperatorio.
+
+[acordeon] A2 · Evaluación preoperatoria :: <b>Historia clínica:</b> problema actual, edad/raza/sexo, dieta/ambiente, enfermedades y procedimientos previos, REACCIONES ANESTÉSICAS previas, medicamentos (AINEs, antimicrobianos, nefro/hepatotóxicos), alergias, apetito/vómito/diarrea/tos. En emergencia se prioriza, no se omite. <b>Examen físico sistemático y basal</b> (para comparar después): condición corporal, estado mental, temperatura, patrón respiratorio, auscultación cardiopulmonar, calidad y simetría del pulso, color/humedad de mucosas, TRC, hidratación, dolor. Identificar dificultades anticipadas: vía aérea, acceso vascular, posicionamiento.
+
+[acordeon] A2.3 · Selección de pruebas preoperatorias :: Principio: NO es un panel universal. Cada prueba responde: ¿qué riesgo aclara y qué decisión podría cambiar? <b>Basal mínimo de Fossum (joven sano, cirugía electiva):</b> Hto/PCV, proteínas totales, BUN o preferiblemente creatinina, densidad urinaria. <b>Panel completo</b> (hemograma + bioquímica + urianálisis) se justifica en: animales mayores, con signos sistémicos/enfermedad concurrente, o procedimientos prolongados.
+
+[acordeon] A2.4 · Interpretación del hemograma :: <b>Serie roja:</b> ↓PCV/Hb reduce el contenido arterial de O₂; su importancia depende de velocidad de instauración, perfusión, enfermedad y pérdida anticipada. Un Hto aislado NO decide transfusión ni excluye hemorragia aguda; tras pérdida reciente el Hto tarda en reflejar la magnitud y cambia con la reposición. <b>Leucograma:</b> apoya ver inflamación/infección/estrés, pero NO diagnostica sepsis solo ni determina usar antimicrobianos. <b>Plaquetas:</b> un valor bajo inesperado se confirma con frotis y se correlaciona con sangrado, fármacos y procedimiento.
+
+[acordeon] A2.5 · Bioquímica y urianálisis :: Creatinina, BUN y densidad urinaria se interpretan JUNTOS. La azotemia NO es sinónimo de falla renal: puede ser prerrenal, renal o postrenal. Obtener orina ANTES de la fluidoterapia (el tratamiento altera la densidad). Electrolitos influyen en excitabilidad neuromuscular y ritmo cardíaco. Glucosa: ojo en neonatos, pequeños, sépticos, hepatópatas, diabéticos, insulinoma. Enzimas hepáticas altas NO equivalen a función hepática ni a pronóstico. Calcio total varía con albúmina → si es decisivo, usar calcio ionizado.
+
+[acordeon] A2.6 · Evaluación hemostática (cribado vs. diagnóstico) :: <b>Cribado</b> = paciente SIN sangrado conocido. <b>Diagnóstico</b> = cuando HAY sangrado o se sospecha. El cribado rutinario tiene bajo rendimiento en ASA I–II sin historia. Indicado si: historia de hemorragia, fármacos que alteran coagulación, hepatopatía/uremia/neoplasia/sepsis/acidosis/hipotermia, o procedimiento con pérdida sanguínea sustancial. Panel básico: plaquetas, TP, TTPa. Un resultado normal NO excluye causas técnicas; uno anormal → caracterizar el defecto. Hemorragia letal → controlar sangrado y estabilizar EN PARALELO con la investigación.
+
+[trampa] Perfusión ≠ Hidratación. PERFUSIÓN = entrega inmediata de sangre/O₂ a tejidos (pulso, mucosas, TRC, temperatura periférica, estado mental, PA, orina). HIDRATACIÓN = volumen de líquido intersticial (historia, peso, turgencia cutánea, mucosas). Un animal puede estar deshidratado con perfusión compensada, o tener hipoperfusión aguda sin signos de deshidratación. Cambia la urgencia y la estrategia de fluidos.
+
+[acordeon] A3 · Clasificación ASA :: Resume la SEVERIDAD DE LA ENFERMEDAD del paciente. ASA I = sano. II = enfermedad sistémica leve compensada (obesidad, hipotiroidismo controlado). III = moderada-grave compensada (cardiopatía, ERC, hepatopatía, diabetes controlada). IV = descompensada, amenaza constante (falla cardíaca, sepsis, GDV, neumotórax). V = moribundo, improbable sobrevivir 24 h. La estimación de riesgo integra paciente + procedimiento + entorno. El pronóstico NO se reduce a "apto para cirugía".
+
+[trampa] El ASA NO incluye por sí solo dificultad técnica, duración de la cirugía, experiencia del equipo, urgencia ni recursos. Un paciente ASA I puede someterse a una operación compleja y SEGUIR siendo ASA I si no tiene enfermedad sistémica.
+
+[acordeon] A4 · Estabilización y decisión de proceder :: Corregir ANTES de la anestesia lo que aumenta el riesgo: hipoxemia, hipoperfusión, déficit de volumen, alteraciones electrolíticas/ácido-base, hipoglucemia, anemia/coagulopatía relevantes, dolor, descompensación concurrente. Estabilizar NO significa normalizar cada número ni retrasar una intervención que corregirá la causa. Tres decisiones: proceder / optimizar un intervalo razonable / postergar.
+
+[regla] Regla de oro: una intervención NO está completa porque se administró; está completa cuando su EFECTO se ha verificado. Tras O₂, fluidos, glucosa, analgesia → REEVALUAR la variable que motivó el tratamiento.
+
+[acordeon] A5 · Consentimiento y checklist :: Consentimiento informado = explicar diagnóstico, opciones quirúrgicas y no quirúrgicas, beneficios, complicaciones, pronóstico, cuidado postoperatorio y costos. La firma documenta pero NO reemplaza la conversación. Checklist de seguridad: antes de incisión (identidad, procedimiento y sitio, imágenes/equipo, profilaxis, riesgos, estado anestésico, plan de rescate); antes de finalizar (conteos, especímenes, equipo, analgesia, dispositivos, destino). No reemplaza el juicio clínico; evita que una tarea conocida se omita por presión o interrupciones.
+
+[acordeon] A6 · Monitorización — principios :: La anestesia deprime la homeostasis y atenúa respuestas compensatorias. Debe apoyar: entrega de O₂, ventilación/ácido-base, profundidad (inconsciencia + analgesia + relajación), temperatura. NINGÚN dispositivo representa todas estas funciones. Secuencia útil: <b>Observar → Medir → Verificar la señal → Interpretar la tendencia → Actuar → Reevaluar → Documentar.</b> Un valor se analiza con su dirección, velocidad de cambio y relación temporal con una maniobra. Alarma de problema letal → estabilizar mientras se confirma la causa.
+
+[acordeon] A6.2 · Profundidad anestésica :: Se estima con varios signos: tono mandibular, posición ocular, reflejos, patrón respiratorio, movimiento, FC, PA (según especie, fármacos y procedimiento). Objetivo: prevenir conciencia y movimiento sin depresión homeostática excesiva. <b>Bloqueo neuromuscular:</b> suprime contracción pero NO da inconsciencia ni analgesia; desaparecen los signos motores → requiere plan anestésico explícito, ventilación controlada, monitorización completa y evaluar recuperación neuromuscular antes de retirar el soporte.
+
+[trampa] La AUSENCIA DE MOVIMIENTO no asegura inconsciencia ni analgesia, sobre todo con bloqueo neuromuscular. Un aumento súbito de FC o PA puede ser nocicepción, PERO también hipovolemia, hipercapnia o profundidad inadecuada. No interpretar de forma aislada.
+
+[acordeon] A6.3 · Circulación y ECG :: Entrega de O₂ = contenido arterial de O₂ × flujo. Flujo ≈ gasto cardíaco = FC × volumen sistólico. La FC se interpreta con pulso, PA, mucosas, TRC y tendencias. Taquicardia: nocicepción, hipovolemia, hipercapnia, fármacos. Bradicardia: ↓gasto si el volumen sistólico no compensa. ECG: derivación II la más usada; muestra actividad ELÉCTRICA y arritmias.
+
+[trampa] Un trazado de ECG organizado NO asegura que cada complejo produzca contracción efectiva. Actividad eléctrica sin pulso (AESP) → trata al PACIENTE, no confíes en la pantalla. El ECG no confirma contracción mecánica, PA ni perfusión.
+
+[acordeon] A6.4 · Presión arterial :: SAP = máxima en sístole; DAP = final de diástole; MAP = promedio del ciclo. <b>MAP = DAP + (SAP − DAP) / 3.</b> Umbrales de preocupación (anestesiado): MAP sostenida &lt; 60 mmHg (riesgo renal/cerebral); DAP &lt; 40 mmHg (perfusión coronaria). Son umbrales de preocupación, NO diagnósticos. Registrar al menos cada 5 min. Hipotensión → identificar mecanismo (volumen, bradicardia, depresión miocárdica, vasodilatación, profundidad excesiva, hemorragia). Antes de tratar un valor raro, verificar paciente, pulso, manguito, sitio y método. Métodos: Doppler (sistólica fiable), oscilométrico (automatiza, falla con movimiento/arritmias), arterial directo (referencia latido a latido).
+
+[trampa] Tamaño del manguito: ancho ≈ 40–60 % de la circunferencia del miembro. Manguito demasiado ANCHO → lecturas falsamente BAJAS. Manguito demasiado ESTRECHO → lecturas falsamente ALTAS.
+
+[acordeon] A6.5 · Ventilación y capnografía :: La ventilación alveolar determina la eliminación de CO₂. PaCO₂ normal (despierto sano): 35–45 mmHg. ETCO₂ aproxima la PaCO₂ cuando pulmón y perfusión son adecuados, pero NO son sinónimos (el espacio muerto o la alteración V/Q amplían la diferencia). Interpretar = número + tendencia + morfología de la onda. <b>Patrones:</b> ETCO₂ en aumento → hipoventilación o ↑producción de CO₂; descenso progresivo → hiperventilación, fuga o ↓perfusión pulmonar; descenso abrupto/pérdida de señal → desconexión, desplazamiento del tubo o caída del gasto (revisar PRIMERO paciente y pulso); línea base que no vuelve a cero → reinhalación; meseta anormal → obstrucción/broncoconstricción. Usos: confirma ventilación, verifica intubación, detecta reinhalación y desconexiones, advierte ↓perfusión pulmonar.
+
+[trampa] La capnografía NO mide oxigenación. Un paciente puede tener ETCO₂ elevado y SpO₂ normal recibiendo O₂ suplementario: esa combinación NO es tranquilizadora, es compatible con hipoventilación enmascarada por alta FiO₂.
+
+[acordeon] A6.6 · Oxigenación y pulsioximetría :: Curva de disociación de la Hb: SpO₂ ≈ 90 % → PaO₂ ≈ 60 mmHg (zona donde pequeñas caídas de PaO₂ dan grandes caídas de saturación); SpO₂ ≈ 95 % → PaO₂ ≈ 80 mmHg. Ante lectura baja, antes de culpar al paciente verificar: pulso, onda, contacto del sensor, perfusión periférica, movimiento y concordancia con ECG y pulso palpable.
+
+[trampa] Una SpO₂ normal NO demuestra entrega tisular adecuada de O₂. La pulsioximetría no informa de hemoglobina, ventilación, PA ni gasto cardíaco. Un anémico, hipoventilando con O₂ o con bajo flujo puede mostrar saturación aparentemente aceptable. Oxigenación, ventilación y perfusión son dominios distintos.
+
+[acordeon] A6.7 · Temperatura :: La anestesia favorece hipotermia (termorregulación alterada, vasodilatación, inmovilidad, exposición). Consecuencias: recuperación prolongada, metabolismo de fármacos alterado, arritmias, coagulopatía, inmunidad alterada. Prevención desde la preparación: limitar exposición, mantener seco, aislar de superficies frías, calentamiento activo seguro, monitorizar tendencia. Fuentes muy calientes → quemaduras: usar barreras.
+
+[acordeon] A6.8 · Alarmas y registro — los 4 dominios :: Ante una alarma, evaluar CUATRO dominios a la vez: (1) <b>Paciente</b> (pulso, vía aérea, tórax, mucosas, campo quirúrgico); (2) <b>Señal</b> (onda, sensor, manguito, contacto, valor previo); (3) <b>Sistema</b> (tubo, circuito, válvulas, absorbente, gas, conexiones); (4) <b>Tendencia</b> (inicio, velocidad, evento precedente, respuesta). Esto evita tratar un artefacto como enfermedad Y descartar un deterioro real como falla del sensor. Documentar solo la acción sin reevaluación oculta si el problema se resolvió. "MAP 54 por diez minutos, pulso débil y sangrado mayor al esperado" es mejor que "presión baja".
+
+[acordeon] A7 · Cuidado postoperatorio y handoff :: El cuidado postoperatorio se planifica ANTES de la inducción. El destino (rutina, hospitalización, UCI) lo deciden riesgo + eventos + soporte. El HANDOFF debe incluir: diagnóstico y procedimiento, duración, riesgo inicial, dificultad de vía aérea, pérdidas y fluidos, eventos, tendencias recientes de PA/SpO₂/ETCO₂/Tª, analgesia, dispositivos, especímenes, tareas pendientes, signos de alarma y criterios de escalamiento.
+
+[trampa] "Todo salió bien" NO es un handoff. El clínico receptor debe saber QUÉ monitorizar y QUÉ hacer si el paciente cambia.
+
+[acordeon] A7.2 · Vía aérea postop (hipoventilación vs hipoxemia) :: La recuperación es periodo de riesgo respiratorio. Riesgo particular: braquicéfalos, cirugía laríngea/orofaríngea, edema, packs faríngeos, intubación traumática, enfermedad neurológica, vómito/regurgitación. Antes de extubar: revisar orofaringe y tener equipo de reintubación. <b>Hipoventilación</b> = ventilación alveolar inadecuada con retención de CO₂ (se ve en patrón respiratorio, ETCO₂, gasometría). <b>Hipoxemia</b> = O₂ arterial insuficiente (SpO₂, gasometría). El O₂ puede mejorar la saturación SIN corregir la retención de CO₂.
+
+[acordeon] A7.3 · Circulación y hemorragia postop :: Integrar FC, pulso, mucosas, TRC, PA, temperatura periférica, mentación, orina y pérdidas. La hemorragia puede ser externa, oculta en cavidades, absorbida por un vendaje o retenida por un drenaje obstruido/acodado. Sospecha de sangrado: examinar paciente y sitio, cuantificar pérdidas, revisar drenajes/vendajes, PCV/Hto y proteínas seriadas. Hemorragia sustancial → tratar shock y causa técnica EN PARALELO.
+
+[trampa] Los signos vitales pueden permanecer estables mientras la compensación persiste. La AUSENCIA de hipotensión NO excluye pérdida sanguínea clínicamente importante. Un Hto inicialmente preservado tampoco la excluye.
+
+[acordeon] A7.4 · Dolor, sedación y disforia :: La evaluación del dolor se basa en comportamiento y contexto: postura, marcha, vocalización, interacción, apetito, atención al sitio, respuesta al tacto, cambio desde el basal. Antes de atribuir toda agitación al dolor, considerar: sedación, ansiedad, disforia, hipotermia, hipoxemia, hipercapnia, distensión vesical. La sedación es peligrosa si compromete ventilación o protección de vía aérea. La disforia farmacológica se parece al dolor (relación temporal con el fármaco + desorientación + falta de localización ayudan a distinguirla).
+
+[trampa] Taquicardia, taquipnea, hipertensión o pupilas dilatadas acompañan al dolor pero son INESPECÍFICAS. La respuesta a la analgesia se juzga por cambio CONDUCTUAL y funcional, no solo por descenso de la FC.
+
+[acordeon] A7.5-6 · Temperatura, nutrición, herida y drenajes :: El escalofrío aumenta mucho el consumo de O₂. El calentamiento debe ACOMPAÑAR, no retrasar, la corrección de vía aérea/ventilación/circulación. Soporte nutricional si: pérdida &gt;10 % del peso, hiporexia/anorexia prolongada, pérdidas aumentadas, enfermedad crónica, hipoalbuminemia (preferir el tracto GI si es funcional; iniciar con cautela). Herida: valorar color, calor, edema, tensión, dolor, secreción, dehiscencia; el cambio progresivo informa más que una inspección aislada. Ausencia de drenaje NO equivale a ausencia de acumulación.
+
+[acordeon] A7.7 · Criterios de alta :: El alta NO depende de las horas transcurridas. Requiere estabilidad mantenible fuera del hospital + función compatible con el procedimiento + cuidador capaz de ejecutar el plan. Dominios: vía aérea/respiración estables, circulación y temperatura con tendencia estable, conciencia y función apropiadas, confort y tolerancia controlados, herida/dispositivos estables con instrucciones, y cuidador que entiende medicación, restricciones y signos de alarma. Un solo valor normal NO compensa una tendencia en descenso.
+
+[acordeon] A8 · CASO INTEGRADOR (muy probable) :: French Bulldog hembra entera, 8 años, 11.2 kg. 24 h de vómito y letargo, secreción vulvar purulenta, distensión abdominal. FC 148, FR 36, pulsos débiles, mucosas pálidas y pegajosas, TRC 2.5 s, T 39.4 °C. PCV 28 %, PT 5.0 g/dL, creatinina 1.8. Eco: piometra de cérvix abierto. <b>Pre:</b> emergencia con probable hipoperfusión, anemia, infección, riesgo de vía aérea braquicéfala; el ASA se asigna por severidad sistémica actual, NO por el procedimiento. <b>Intra (25 min):</b> FC 112→148, pulso→débil, MAP 68→55, ETCO₂ 43→57, SpO₂ 99 %, T 36.7→35.8, palidez y sangrado → la SpO₂ normal NO excluye hipoperfusión ni hipoventilación. <b>Post (15 min tras extubar):</b> estridor, FR 10 superficial, SpO₂ 91 %, ETCO₂ 58, T 35.6, sedación y protección inadecuada → obstrucción + hipoventilación + hipoxemia coexisten: O₂, preparar vía aérea y REINTUBAR si la obstrucción progresa. NO es candidato a alta.
+
+## Bloque B · Asepsia, esterilización y entorno
+
+[acordeon] B1 · Los 5 términos clave :: <b>Limpieza</b> (objetos/superficies): retira suciedad; permite que el agente alcance la superficie. <b>Desinfección</b> (objetos inanimados): reduce/destruye microbios, NO garantiza esporas. <b>Antisepsia</b> (tejido vivo): reduce flora con agente compatible con el tejido. <b>Esterilización</b> (objetos/materiales): destruye TODOS los microbios, incluidas esporas. <b>Asepsia</b> (conducta y barreras): previene la contaminación del campo, la herida y el material. "Bacteriostático/bactericida" describen un efecto; NO definen el nivel de procesamiento.
+
+[acordeon] B2 · Las 6 preguntas que gobiernan toda decisión :: 1) ¿Qué tocará? (define Spaulding). 2) ¿Está realmente limpio? (sin limpieza no hay proceso confiable). 3) ¿Qué método tolera? (compatibilidad). 4) ¿Qué ciclo está validado? (concentración, tiempo, temperatura). 5) ¿Qué evidencia lo verifica? (controles físicos, químicos, biológicos). 6) ¿La barrera sigue íntegra? (seco, sellado, sin rupturas). Si una respuesta es incierta, el proceso SE DETIENE.
+
+[regla] Cadena de seguridad aséptica (5 eslabones): Clasificar → Limpiar → Procesar → Verificar → Mantener. Cada eslabón crea las condiciones del siguiente; NINGÚN método compensa una falla previa. El paquete húmedo completó un ciclo, pero perdió una barrera.
+
+[acordeon] B4 · Clasificación de Spaulding :: Según el USO REAL del objeto. <b>Crítico</b> (tejido estéril o vascular: instrumental, agujas, catéteres, implantes) → esterilización. <b>Semicrítico</b> (mucosas/piel sin penetrar: laringoscopio, sonda esofágica) → esterilización o desinfección de alto nivel. <b>No crítico</b> (piel intacta: fonendoscopio, camilla) → limpieza y desinfección de bajo nivel. Artroscopios y laparoscopios acceden a espacios estériles → lo prudente es esterilizarlos.
+
+[acordeon] B5-B6 · Fuentes de contaminación y zonas :: Fuentes: paciente (endógena, flora propia); personal, equipo/proceso y ambiente (exógenas). Identificar la fuente permite elegir una barrera concreta; "tener cuidado" no es una medida de control. Zonas: no restringida, semirrestringida y restringida (quirófano: puertas cerradas, presión positiva, superficies lisas y lavables, limpieza tras cada cirugía). La medida ambiental más defendible: limitar tránsito, conversación y movimiento innecesarios.
+
+[acordeon] B7 · Reprocesamiento (de lo sucio a lo estéril) :: Secuencia: 1) Pretratar (agua fría/corriente para que sangre y tejido no se sequen). 2) Desmontar. 3) Lavar (manual o mecánico). 4) Enjuagar. 5) Secar e inspeccionar. 6) Empacar y procesar. Sin limpieza completa, ninguna cifra de tiempo o temperatura es suficiente. Empacar suciedad oculta el fallo; no lo corrige. La zona limpia no recibe instrumentos, manos ni carros de la zona sucia.
+
+[acordeon] B8 · Niveles de desinfección :: <b>Alto:</b> destruye todos menos grandes cantidades de esporas (elementos semicríticos). <b>Intermedio:</b> bacterias vegetativas, varios virus y hongos; no esporas (superficies de mayor riesgo). <b>Bajo:</b> mayoría de bacterias vegetativas y algunos virus/hongos; no esporas ni micobacterias (no críticos). La misma molécula puede cambiar de categoría según concentración, formulación y contacto.
+
+[acordeon] B9 · Esterilización: el método depende de la compatibilidad :: Antes de cualquier método: limpiar, desmontar, enjuagar, secar e inspeccionar. Tipos: físicos (calor húmedo/autoclave, calor seco), baja temperatura (plasma de H₂O₂, EtO), inmersión líquida. <b>Plasma de H₂O₂:</b> no deja residuos tóxicos y NO requiere aireación (tiene límites según material). <b>EtO:</b> exige ciclo controlado y AIREACIÓN OBLIGATORIA. Secuencia EtO: limpiar/secar → empacar/cargar → exponer al gas → AIREAR → liberar. Variables: concentración 450–1200 mg/L, temperatura 29–65 °C, humedad 45–85 %, exposición 2–5 h.
+
+[trampa] Plasma de H₂O₂: SIN residuos tóxicos y SIN aireación. EtO: REQUIERE aireación obligatoria. La aireación del EtO NO es opcional.
+
+[acordeon] B10 · Antisépticos (preparación del paciente) :: <b>Alcohol 60–70 %:</b> acción rápida; no esporas, inflamable, baja con materia orgánica. <b>Povidona yodada 0.1–1 %:</b> amplio espectro, contacto ~2 min; la materia orgánica reduce su actividad. <b>Clorhexidina 2–4 % lavado / ≤0.05 % herida:</b> actividad residual; no esporas; evitar ojo, oído medio y tejido neural. La elección no se basa solo en espectro: importan sitio, concentración, contacto, secado y seguridad tisular. <b>Técnica:</b> iniciar en la incisión y avanzar hacia la periferia; la esponja se desecha al borde y NUNCA regresa al centro; dejar evaporar el alcohol ~2–3 min (Fossum); no activar electrocirugía hasta secar.
+
+[trampa] Dirección del antiséptico: de la INCISIÓN hacia la PERIFERIA, nunca regresar al centro. Más antiséptico NO significa mejor antisepsia si se acumula, se diluye o queda húmedo bajo los campos.
+
+[acordeon] B11-B12 · Vestimenta, secado, bata y enguantado :: Pijama: usarla limpia, cambiar si se moja. Gorro/cubrebarba: cubrir pelo y barba por completo. Mascarilla: reduce dispersión de gotas (la evidencia de menor ISQ es débil). Calzado cerrado, limpio y dedicado es razonable. <b>Secuencia estéril:</b> secar mano → codo con extremos separados de la toalla; mantener las manos dentro de los puños hasta enguantarse; el guante exterior toca el guante, la piel no toca su superficie externa; doble guante reduce perforación del interno (no prueba por sí solo menor ISQ).
+
+[acordeon] B13 · Mantenimiento de la esterilidad del paquete :: Estéril si: sellado, seco, íntegro, almacenado en área limpia y cerrada, manipulado lo mínimo. CONTAMINADO si: húmedo o con condensación, roto/perforado/abierto, aplastado con barrera dañada, caído, o almacenado con polvo/humedad/tránsito excesivo. La fecha ayuda a rotar y rastrear; NO reemplaza la inspección del paquete.
+
+[acordeon] B14 · Caso inicial de asepsia :: Laparotomía electiva en 20 min. El paquete salió HÚMEDO del autoclave; la cinta externa cambió de color. Preguntas: ¿qué demuestra la cinta? (solo exposición, no esterilidad), ¿qué significa la humedad? (pérdida de barrera → contaminado), ¿qué controles faltan?, ¿hay alternativa segura? La liberación depende de la EVIDENCIA del proceso, NO de la urgencia ni la apariencia.
+
+## Bloque C · Autoevaluación (voltea las tarjetas)
+
+[flip] ¿Qué resume realmente la clasificación ASA? :: La severidad de la enfermedad del paciente. NO incluye dificultad técnica ni duración.
+[flip] Fórmula de la MAP :: MAP = DAP + (SAP − DAP) / 3
+[flip] Manguito demasiado ESTRECHO → ¿qué lecturas? :: Falsamente ALTAS. (Ancho → falsamente bajas.)
+[flip] ¿La capnografía mide oxigenación? :: NO. Detecta desconexiones, reinhalación y ↓perfusión pulmonar; no mide O₂.
+[flip] SpO₂ 99 % + ETCO₂ 58 con O₂. ¿Tranquilizador? :: NO: hipoventilación enmascarada por alta FiO₂.
+[flip] Secuencia de reprocesamiento :: Pretratar → desmontar → lavar → enjuagar → secar e inspeccionar → empacar y procesar.
+[flip] ¿Qué método exige aireación obligatoria? :: Óxido de etileno (EtO).
+[flip] ¿Un paquete con condensación interna está...? :: CONTAMINADO (perdió la barrera, aunque completó el ciclo).
+[flip] Dirección de aplicación del antiséptico :: Desde la incisión hacia la periferia, sin regresar al centro.
+[flip] ¿La azotemia es sinónimo de falla renal? :: NO: puede ser prerrenal, renal o postrenal.
+
+[acordeon] Preguntas de desarrollo (abre para repasar) :: 1) Perfusión vs. hidratación y por qué importa antes de cirugía. 2) Por qué un Hto aislado no decide transfusión ni excluye hemorragia aguda. 3) Los 4 dominios ante una alarma (paciente, señal, sistema, tendencia). 4) Hipoventilación vs. hipoxemia: ¿puede el O₂ corregir una sin la otra? Sí. 5) Criterios de transición al alta. 6) Por qué "todo salió bien" no es un handoff. 7) Por qué la limpieza es indispensable antes de esterilizar. 8) Qué significa "completó un ciclo pero perdió una barrera". 9) Plasma de H₂O₂ vs EtO (residuos y aireación). 10) Por qué la fecha del paquete no reemplaza la inspección.
+
+## Bloque D · Las 20 trampas de examen (repaso relámpago)
+
+[trampa] 1) Perfusión ≠ Hidratación. 2) ASA no incluye dificultad técnica ni duración. 3) Un Hto aislado no decide transfusión ni excluye hemorragia. 4) Azotemia ≠ falla renal. 5) Cribado hemostático rutinario rinde poco en ASA I–II sin historia. 6) ECG = actividad eléctrica, no contracción ni perfusión. 7) MAP &lt;60 y DAP &lt;40 son umbrales de preocupación, no diagnósticos. 8) Manguito ancho → falsas bajas; estrecho → falsas altas. 9) ETCO₂ ≠ PaCO₂ y no mide oxigenación. 10) SpO₂ normal no garantiza entrega tisular de O₂.
+
+[trampa] 11) Ausencia de movimiento no asegura inconsciencia ni analgesia. 12) Signos vitales estables no excluyen hemorragia (compensación). 13) Taquicardia/taquipnea/hipertensión en dolor son inespecíficas. 14) Sedación peligrosa = compromete ventilación o vía aérea. 15) El alta no depende de las horas, sino de estabilidad + función + cuidador. 16) "Todo salió bien" no es un handoff. 17) Plasma H₂O₂ sin aireación; EtO con aireación obligatoria. 18) Paquete húmedo = contaminado aunque completara el ciclo. 19) La fecha no reemplaza la inspección. 20) Más antiséptico no es mejor si se acumula o queda húmedo.
+
+## Bloque E · Plan de estudio para el parcial
+
+[acordeon] Cronograma de 6 días :: <b>Día 1</b> · A1–A4 (preoperatorio, ASA, estabilización): leer, hacer tablas propias, responder preguntas 1–2 y desarrollo 1–2. <b>Día 2</b> · A5–A6 (consentimiento, monitorización, capnografía, PA): memorizar fórmulas y umbrales; practicar capnograma. <b>Día 3</b> · A7 (postoperatorio, handoff, alta): estudiar criterios de transición y el caso integrador. <b>Día 4</b> · Bloque B (asepsia, Spaulding, reprocesamiento, esterilización, antisépticos): memorizar los 5 términos, 6 preguntas, 5 eslabones y tablas. <b>Día 5</b> · Repaso + autoevaluación: responder todo sin mirar. <b>Día 6</b> · Simulacro: volver a contestar y explicar en voz alta las trampas.
+
+[clave] Consejo final: si una pregunta menciona un valor AISLADO (un Hto, una SpO₂, una MAP), sospecha. Todo el material pide interpretar tendencias y relaciones fisiológicas, verificar la señal y confirmar la respuesta a cada intervención, en vez de decidir por un valor suelto.`;
+
+/* ---------- Contenido del Tema 2 ---------- */
+const GUIA_TEMA_2 = `# Cómo usar esta guía
+Cicatrización de heridas y cirugía reconstructiva en perros y gatos. Cada bloque está en un acordeón: ábrelo para desplegarlo. Al final tienes tarjetas de repaso, los puntos clave y las posibles preguntas de examen.
+
+[clave] Idea madre: la herida es un ENTORNO BIOLÓGICO cambiante, no un defecto estático. Lo que manda es el estado del lecho (perfusión, viabilidad, contaminación, estabilidad), NO el calendario.
+
+[regla] Las 4 preguntas que organizan toda decisión quirúrgica: (1) ¿El lecho es viable y está perfundido? (2) ¿Contaminación/infección controladas? (3) ¿El tejido alcanza el defecto SIN tensión excesiva? (4) ¿La reparación preserva el movimiento y la función? Memo: "Viable, Limpio, Alcanza, Funciona" = VLAF.
+
+## Bloque 1 · Biología de la cicatrización y manejo de heridas
+
+[acordeon] 1 · Principios generales :: La aposición inmediata de la piel NO es un objetivo válido si atrapa contaminación, incorpora tejido no viable, produce espacio muerto o compromete el riego. La cobertura es exitosa solo cuando el método PRESERVA perfusión, CONTROLA contaminación, LIMITA tensión/movimiento y PROTEGE la función.
+
+[acordeon] 2 · Anatomía vascular cutánea :: Capas: epidermis (AVASCULAR, se nutre de la dermis), dermis (colágeno, anexos, vasos) y subcutáneo. Tres plexos: <b>subdérmico</b> (CRÍTICO para viabilidad de piel y supervivencia de colgajos), cutáneo y subpapilar. Disección: donde hay músculo cutáneo (panniculus) el plexo está superficial y profundo a él → disecar PROFUNDO al músculo; en extremidades distales (sin panniculus) el plexo está cerca de la cara profunda de la dermis → disecar suficientemente PROFUNDO.
+
+[trampa] La disección superficial excesiva, el aplastamiento, la lesión térmica y la tensión pueden destruir las conexiones vasculares AUNQUE la piel parezca intacta al final de la cirugía.
+
+[acordeon] 3.1 · Fases de la cicatrización :: Modelo de 4 fases: inflamación → desbridamiento → reparación → maduración (el de 3 fases junta inflamación+desbridamiento = inflamación, proliferación, maduración). <b>Inflamación</b> (primeros días): hemostasia, coágulo de fibrina, vasodilatación. <b>Desbridamiento</b> (horas, se superpone): neutrófilos→macrófagos eliminan bacterias y tejido necrótico. <b>Reparación</b> (~3-5 días, sigue semanas): angiogénesis, fibroplasia, granulación, contracción, epitelización. <b>Maduración</b> (meses): colágeno III→I, gana fuerza. Las fases SE SUPERPONEN.
+
+[clave] La línea de tiempo guía la observación, NO reemplaza la evaluación clínica. El estado biológico de la herida es más informativo que su edad.
+
+[acordeon] 3.2 · Inflamación y desbridamiento (células) :: Disrupción → vasoconstricción breve, coagulación, coágulo rico en fibrina (matriz provisional). Plaquetas liberan factores de crecimiento. <b>Neutrófilos</b> entran temprano (matan bacterias, fagocitan). <b>Monocitos→macrófagos</b> = leucocitos dominantes ~48-96 h; su rol central es REGULATORIO (citocinas, proteasas, factores de crecimiento que activan fibroblastos y angiogénesis). Oxígeno y perfusión son esenciales: shock, hipovolemia, hipotermia, dolor severo, vendajes ajustados y tensión pueden volver comprometida una herida sana.
+
+[trampa] La inflamación tras una lesión es FISIOLÓGICA y por sí sola NO establece infección. Sospecha infección si: inflamación progresiva/desproporcionada, descarga purulenta o maloliente, necrosis que avanza, o la herida no progresa.
+
+[acordeon] 3.3 · Tejido de granulación :: Capilares nuevos visibles ~4 días. Granulación = red capilar + fibroblastos + macrófagos + colágeno + fibronectina. Crece desde bordes a ~0.4-1 mm/día. Funciones: llena defectos, superficie para migración epitelial, resiste bacterias, puede soportar injerto libre. <b>Sana:</b> rosa a rojo brillante, húmeda, lisa/granular fina, uniformemente vascular, adherente. <b>No sana:</b> pálida, gris, friable, irregular, muy fibrosa, poco adherente, maloliente, con exudado anormal.
+
+[trampa] El COLOR por sí solo es insuficiente para juzgar la granulación. Integra humedad, olor, exudado, sangrado, adherencia, dolor, perfusión y el CAMBIO en exámenes seriados. Un lecho no sano se corrige ANTES de reconstruir. La angiogénesis NO compensa la isquemia sostenida.
+
+[acordeon] 3.4 · Epitelización y contracción :: <b>Epitelización:</b> incisión bien afrontada → queratinocitos basales activos en 24-48 h (sello rápido); herida abierta de espesor total → migra sobre granulación viable ~4-5 días; el epitelio nuevo es delgado y frágil. <b>Contracción:</b> miofibroblastos + matriz; clínicamente evidente ~5-9 días; tira de los bordes al centro. VENTAJOSA en tronco (piel móvil); PERJUDICIAL cerca de articulaciones, párpados, labios, prepucio, vulva y ano. Contracción y epitelización ocurren a la vez pero INDEPENDIENTES.
+
+[acordeon] 3.5 · Maduración y fuerza mecánica :: Empieza ~17-20 días (no es límite rígido). Colágeno III→I, fibras se alinean, aumenta el entrecruzamiento. Cronología de fuerza: primeros <b>3-5 días</b> = latencia (fuerza mínima); <b>días 7-14</b> = ganancia más rápida; <b>~3 semanas</b> = solo 20-30 % de la fuerza madura; remodelación 12-18 meses; máximo final ~70-80 % de la fuerza original.
+
+[trampa] Una incisión CERRADA no es necesariamente una incisión FUERTE. La protección postoperatoria debe reflejar la fuerza real del tejido, no solo que la superficie se vea cerrada.
+
+[acordeon] 3.6 · Perro vs. Gato (¡muy preguntable!) :: Fuerza de incisión a 7 días: gato ≈ 50 % de la del perro. Perfusión cutánea 1ª semana: menor en gato (mejora en la 2ª). Granulación visible: perro ~4.5 d / gato ~6.3 d. Cobertura completa de granulación: perro ~7.5 d / gato ~19 d. Epitelización a 21 días: perro ~89 % / gato ~34 %. Contracción: contribuye relativamente MÁS en el gato. En el gato la granulación empieza en la PERIFERIA y es menos abundante en el centro.
+
+[regla] "Falsa cicatrización" felina: la superficie parece cerrada pero hay dehiscencia al retirar suturas y volver al movimiento. → En gatos: inspeccionar el CENTRO de la herida, proteger más tiempo, cuidado con retirar suturas pronto y confirmar que TODO el lecho es vascular antes de injertar.
+
+[acordeon] 4.1 · Factores LOCALES que retrasan :: Perfusión inadecuada (isquemia = no hay respuesta inmune ni matriz ni soporte de injerto), tejido necrótico, material extraño, carga bacteriana, trauma repetido, desecación, presión inapropiada. Hematomas/seromas: separan planos, aumentan espacio muerto, crean hipoxia, favorecen bacterias. Movimiento: distracción y cizallamiento (articulaciones, axila, ingle, base de la cola). Superficies poco vasculares (hueso cortical, cartílago, tendón, nervio, ligamento sin cobertura): no granulan ni soportan injerto libre → requieren colgajo vascularizado.
+
+[acordeon] 4.2 · Factores SISTÉMICOS :: Perfusión, oxigenación, nutrición, enfermedad endocrina, inmunidad y fármacos. Shock, hipovolemia, hipotermia, dolor severo, hipoxemia → reducen entrega de O₂. Anemia moderada aislada puede no afectar si el gasto cardíaco y la perfusión son adecuados (el problema real es la ENTREGA insuficiente de O₂). Desnutrición e hipoproteinemia marcada alteran matriz y fuerza. Diabetes, hiperadrenocorticismo, glucocorticoides (suprimen inflamación, macrófagos, fibroblastos y colágeno), quimio y radiación retrasan la reparación.
+
+[clave] Ninguna técnica reconstructiva compensa una limitación sistémica no controlada. Corrige perfusión, O₂, temperatura, dolor, nutrición y enfermedad sistémica MIENTRAS preparas la herida local.
+
+[acordeon] 5.1 · Principios de Halsted (6) :: (1) Manejar el tejido con delicadeza. (2) Hemostasia meticulosa. (3) Asepsia estricta. (4) Preservar el riego. (5) Eliminar el espacio muerto. (6) Afrontar con precisión y mínima tensión. Son INTERDEPENDIENTES: la hemostasia agresiva daña la perfusión; las suturas ajustadas estrangulan; la disección amplia aumenta espacio muerto. Objetivo: precisión controlada, no manipulación máxima.
+
+[acordeon] 5.2 · Incisión, disección y electrocirugía :: Bisturí perpendicular, un trazo deslizante único (menos trauma que aserrar); evitar incisiones oblicuas (bordes biselados). Disección por planos anatómicos, solo lo necesario. Instrumentos que estabilizan sin aplastar; retracción suave e intermitente; mantener el tejido húmedo con salino. Electrocirugía: focal, al ajuste efectivo más bajo.
+
+[trampa] Temperaturas críticas (muy preguntable): ~45 °C = muerte celular crítica; ~65 °C = desnaturalización del colágeno. La dispersión térmica aumenta con potencia, tiempo y área de contacto.
+
+[acordeon] 5.3 · Espacio muerto y tensión :: Reducir espacio muerto: cierre por capas, suturas de fijación (tacking), suturas caminantes (walking) o drenaje. Los drenajes NO reemplazan desbridamiento/hemostasia/aposición y salen por una INCISIÓN SEPARADA (no por el cierre primario). Secuencia de la tensión excesiva: presión de sutura → compresión de microvasos → isquemia → necrosis marginal → la sutura corta → dehiscencia. Añadir más suturas o más ajustadas NO corrige el problema.
+
+[acordeon] 6.1 · Identificar la herida real :: La abertura visible puede SUBESTIMAR la lesión (mordeduras, punciones, avulsiones, aplastamientos). Cuatro dominios: <b>Extensión</b> (mecanismo, profundidad, bolsillos, socavamiento, trayectos), <b>Viabilidad</b> (color, temperatura, sangrado, demarcación seriada), <b>Contaminación</b> (material extraño, tejido desvitalizado, exudado, olor), <b>Función</b> (nervios, tendones, vasos, articulaciones, hueso, cavidades). El desbridamiento conservador/por etapas con reevaluación suele ser más seguro que la excisión radical inmediata.
+
+[acordeon] 6.2 · Contaminación vs. colonización vs. infección :: <b>Contaminación</b> = microbios presentes en una superficie. <b>Colonización</b> = se replican en la superficie SIN invadir tejido. <b>Infección</b> = invasión y replicación DENTRO del tejido con daño al huésped. El número bacteriano cuenta, pero virulencia, material extraño, perfusión, trauma y resistencia del huésped deciden si progresa.
+
+[trampa] El "período dorado" de 6-8 h es un concepto de RIESGO, NO una regla que anule los hallazgos tisulares. Una herida NO se vuelve sucia solo porque pasó el tiempo; y una herida reciente YA puede ser sucia si tiene pus, tejido desvitalizado, contaminación fecal o víscera perforada.
+
+[acordeon] 6.3 · Clasificación quirúrgica de heridas :: <b>Limpia:</b> no traumática, no inflamada, sin entrar a tracto resp/GI/GU/orofaríngeo (laparotomía sin contaminación, castración electiva, prótesis de cadera, PDA). <b>Limpia-contaminada:</b> entrada controlada a resp/GI/GU sin contaminación inusual (broncoscopia, colecistectomía sin derrame, enterotomía controlada, trasplante renal) → considerar profilaxis. <b>Contaminada:</b> herida accidental fresca, ruptura mayor de asepsia o derrame significativo (laceración fresca, derrame GI, cistotomía con orina infectada, masaje cardíaco abierto). <b>Sucia/infectada:</b> infección existente, pus, tejido desvitalizado, cuerpos extraños, víscera perforada o contaminación fecal (absceso, peritonitis séptica, intestino perforado) → control de fuente; el cierre inmediato suele ser inapropiado.
+
+[acordeon] 7.1-7.2 · Manejo inicial del trauma :: Lo potencialmente letal tiene PRIORIDAD sobre la herida. Cubrir con apósito limpio y seco; analgesia/sedación para examinar. Rasurar ampliamente protegiendo la herida con esponjas con salino o lubricante hidrosoluble. Antisépticos solo para piel intacta circundante, NO para el lecho; el alcohol es muy dañino al tejido expuesto. Exploración: heridas penetrantes y por mordedura NO se cierran en primaria sin explorar y desbridar. Desbridamiento: quirúrgico en bloc (si todo el tejido lesionado se puede excindir sin pérdida funcional), conservador seriado (viabilidad incierta) o autolítico (apósito húmedo). Cultivo de TEJIDO > hisopado de exudado superficial.
+
+[acordeon] 7.3 · Lavado (¡preguntable!) :: Solución: salino isotónico o Ringer lactato, VOLUMEN grande, tibia. Menos traumático que frotar con gasa. Presiones: bolsa de 1 L en manguito a 300 mmHg ≈ <b>7-8 psi</b> (reproducible); jeringa 35-60 mL + aguja 18 G ≈ <b>18.4 ± 9.8 psi</b> (más variable y a menudo mayor). Objetivo = reducción MECÁNICA de contaminación, no esterilización química.
+
+[trampa] EVITAR en tejido viable expuesto: alcohol, jabones quirúrgicos con detergente, peróxido de hidrógeno y antisépticos concentrados. Los antisépticos diluidos tienen indicaciones selectas, pero a mayor concentración, mayor citotoxicidad.
+
+[acordeon] 7.4 · Cuándo está lista para cerrar :: Tras explorar, desbridar y lavar: ambiente cálido, húmedo y estable; apósitos controlan exudado y desecación; drenajes si hay espacio muerto o fluido incontrolable por aposición. La herida está lista para cierre cuando: contaminación controlada + tejido no viable eliminado + perfusión adecuada + lecho estable + el cierre NO crea tensión excesiva ni espacio muerto.
+
+[acordeon] 8 · Modalidades y momento del cierre :: Lo más confiable es el ESTADO BIOLÓGICO del lecho, no el calendario. <b>Primario (1ª intención):</b> aposición inmediata; herida limpia o reciente mínimamente traumatizada. <b>Primario diferido:</b> manejo abierto corto y cierre ANTES de granulación madura (~1-3 d, algunos 3-5 d). <b>Secundario (3ª intención):</b> aposición DESPUÉS de granulación sana (comúnmente tras 3-5 d). <b>Segunda intención:</b> SIN aposición quirúrgica; cierra por granulación + contracción + epitelización. Secuencia de decisión: si no es viable o no está controlada la contaminación → seguir abierta; si el lecho sirve → probar si afrontan sin tensión; si afrontan → cierre directo; si no → redistribuir tensión o importar tejido vascularizado. NO forzar el cierre.
+
+## Bloque 2 · Planificación reconstructiva, colgajos e injertos
+
+[acordeon] 9.1 · El plan reconstructivo (4 elementos) :: <b>Lecho receptor</b> (viabilidad, perfusión, contaminación, estructuras expuestas), <b>Tejido disponible</b> (cantidad, grosor, elasticidad, pelo, riego, cierre del sitio donante), <b>Tensión</b> (magnitud, dirección, cambios con la posición, efecto sobre la perfusión), <b>Función</b> (movimiento sobre articulaciones, axila/ingle, aberturas corporales, protección de estructuras). Posicionar al paciente COMO estará en cirugía antes de medir. Planificar inmovilización, drenaje, analgesia y protección ANTES de cosechar el colgajo/injerto.
+
+[acordeon] 9.2 · Pinch test (prueba de pellizco) :: Estima la piel disponible y la dirección de menor resistencia: movilizar la piel en varias direcciones observando la fuerza, el tamaño de las "orejas de perro" y la distorsión de estructuras cercanas. Las incisiones paralelas a las líneas de tensión suelen separarse menos, pero la movilidad real del paciente MANDA (sobre todo en extremidades).
+
+[trampa] La dirección mecánicamente más fácil NO siempre es la más segura funcionalmente. Cerca de párpado, labio, prepucio, vulva, ano o articulación, prueba el cierre a través del RANGO DE MOVIMIENTO esperado.
+
+[acordeon] 9.3 · Socavamiento y suturas caminantes :: <b>Socavamiento:</b> libera la piel de uniones profundas; el plano debe PRESERVAR el plexo subdérmico; socavar la MENOR área efectiva (el exceso daña perforantes, aumenta espacio muerto y empeora perfusión). <b>Suturas caminantes (walking):</b> interrumpidas escalonadas de dermis profunda a fascia fija tras socavar; cada mordida fascial va MÁS CERCA del defecto que la dérmica → al anudar, la piel avanza al centro. NO penetrar la epidermis. Contraindicadas en heridas contaminadas y generalmente evitadas DENTRO de un colgajo; precaución en gatos y perros de piel fina.
+
+[acordeon] 9.4 · Z-plastia :: Cambia la DIRECCIÓN de la tensión transponiendo dos colgajos triangulares. Limbo central alineado con la línea a alargar; limbos laterales IGUALES al central; ángulo ~60° (rango práctico 45-60°). Marcar con rotulador estéril antes de incidir y confirmar laxitud en la dirección donde aumentará la tensión. Técnica: incidir los 3 limbos → 2 triángulos → socavar cada uno hasta su base (sin dañarla) → transponer A↔B. Gana longitud en el limbo central pero TRANSFIERE la tensión al eje perpendicular. Propósito = redistribuir una línea definida de tensión, no "hacer una cicatriz en Z".
+
+[acordeon] 10.1 · Colgajos de plexo subdérmico :: Segmento de espesor total de piel + subcutáneo unido por una BASE/pedículo; su supervivencia depende de la circulación colateral que entra por esa unión. Base ancha, atraumática, sin torsión ni tensión. Tipos: <b>Avance</b> (hacia el defecto sin rotar), <b>Rotación</b> (incisión curva, gira sobre un pivote), <b>Transposición</b> (adyacente al defecto, rota sobre piel intacta para reclutar tejido). El colgajo debe ALCANZAR la parte más distante sin estrangularse y el sitio donante debe cerrarse sin crear un 2º problema vascular.
+
+[acordeon] 10.2 · Colgajo de pliegue axilar (4 uniones) :: Reservorio de piel móvil de DOS capas entre la extremidad torácica proximal y la pared corporal (superficie lateral y medial unidas por tejido laxo). Concepto de las CUATRO UNIONES: cada superficie se conecta a la extremidad y a la pared corporal → marcar las 4 líneas antes de incidir. Preservar UNA unión suficientemente ancha mantiene el plexo subdérmico; dividir uniones selectas permite desplegar y avanzar. Defecto en extremidad superior → liberar uniones a la pared, preservar la unión a la extremidad; defecto en tronco → liberar uniones a la extremidad, preservar la de la pared.
+
+[trampa] Las "tres uniones divididas" de un diseño NO son un patrón universal: dependen de la ubicación del defecto. Lo que se preserva es la BASE VASCULAR.
+
+[acordeon] 10.3 · Colgajos de patrón axial :: Incorporan una ARTERIA y VENA cutáneas directas NOMBRADAS. Ventaja: pedículo definido → colgajo más grande y perfusión más predecible que uno aleatorio. Pedículos útiles: auricular caudal, temporal superficial, omocervical, toracodorsal, braquial superficial, epigástrico superficial caudal, circunflejo ilíaco profundo, genicular lateral, caudales laterales. Rotación hasta ~180°. Mapear todo con el paciente en posición quirúrgica. Fijación temporal antes del cierre completo para evaluar alcance, tensión y orientación.
+
+[trampa] Mayor rotación (>180°) → mayor riesgo de CONGESTIÓN VENOSA y necrosis. Incluso dentro de 180°, un arco ajustado, torsión del pedículo, presión por decúbito o acodamiento alteran el RETORNO VENOSO ANTES de que falle el influjo arterial. Drenajes y vendajes NO deben comprimir el pedículo.
+
+[acordeon] 11 · Injertos cutáneos libres :: Contienen epidermis + dermis COMPLETAMENTE separadas del donante; SIN circulación intrínseca al transferirse → sobrevive solo si se adhiere al lecho y crea nuevo riego. En perros y gatos la mayoría son AUTOINJERTOS. Tipos: espesor total (lámina o malla) o espesor parcial (el parcial no suele servir en gatos por piel fina). El de malla de espesor total es muy útil: se cosecha con instrumental estándar, drena fluido, se adapta a superficies irregulares y da expansión limitada.
+
+[acordeon] 11.2 · Lecho receptor para injerto :: Ideal: sano, sin necrosis ni infección incontrolada, con sangrado punteado, capaz de contacto íntimo. Sirven granulación sana o herida vascular recién preparada. NO sirve: grasa avascular, tejido muy irradiado, granulación crónica/hipertrófica no sana, o hueso cortical/cartílago/tendón/nervio/ligamento sin cobertura vascular → requieren colgajo. Hemostasia meticulosa: una fina capa de sangre o suero SEPARA el injerto del lecho.
+
+[acordeon] 11.3 · Cronología de la "toma" del injerto :: <b>0-48 h · Imbibición plasmática:</b> el injerto avascular absorbe líquido seroso del lecho por capilaridad; se ve pálido→rojo/púrpura/cianótico, con edema. <b>48-72 h · Inosculación:</b> conexión de vasos del injerto con capilares del lecho (puede empezar ~22 h); la congestión persiste porque el drenaje venoso va por detrás del influjo arterial; el edema suele llegar a su pico. <b>Días 3-4 · Revascularización/perfusión efectiva:</b> empieza el flujo; color rojo más claro; la adherencia debe mantenerse estable. <b>Días 7-8 · Supervivencia estable:</b> la regeneración supera a la degeneración; injerto viable rojo-rosado (zonas pálidas o negras secas = necrosis).
+
+[clave] Las 3 grandes causas de fracaso del injerto: SEPARACIÓN del lecho (hematoma/seroma/exudado), INFECCIÓN y MOVIMIENTO (cizallamiento). También: grasa residual, inversión, desecación, presión, mala inmovilización, mal emparejamiento donante-receptor y autotraumatismo.
+
+[acordeon] 11.4 · Técnica de injerto en malla :: Retirar TODO el subcutáneo de la cara dérmica profunda (la grasa residual aumenta la distancia de difusión). Mantener húmedo con salino/Ringer. Incisiones paralelas escalonadas de espesor total crean la malla: dejan salir sangre/suero/exudado, mejoran la conformación y dan expansión. Colocar sin inversión ni pliegues. Capa de contacto no adherente + acolchado + vendaje que inmovilice sin estrangular. Primera inspección ~24-48 h (detectar hematoma/seroma/infección/desplazamiento corregibles); retrasar a días 3-5 puede perder problemas ya irreversibles. Protección e inmovilización articular 10-14 días o más. Prevenir autotraumatismo.
+
+[acordeon] 12 · Colgajo vs. injerto (tabla mental) :: La distinción central es la FUENTE DE PERFUSIÓN. <b>Colgajo:</b> lleva su propio riego (base/pedículo); puede cubrir estructuras avasculares críticas (tendón/hueso expuesto); limita su uso la localización del pedículo, alcance, rotación, tensión y congestión. <b>Injerto libre:</b> sin circulación; necesita lecho uniformemente vascular y contacto íntimo; mejor para defectos amplios superficiales (sobre todo extremidades distales con granulación sana y poca piel local). La "escalera reconstructiva" NO obliga a ir a lo más complejo: elige lo más simple que dé cobertura durable y preserve la función.
+
+[acordeon] 13 · Casos de integración :: <b>Avulsión distal contaminada en perro (12 h):</b> NO cierre primario → estabilizar, analgesia, cubrir, explorar, lavar, desbridar conservador/seriado; dejar abierta hasta que el tejido declare su viabilidad; injerto en malla solo sobre lecho vascular, o colgajo si hay tendón/hueso expuesto. <b>Defecto distal granulando en gato:</b> comparar 2ª intención (lenta y con riesgo de contractura), colgajo local/axial (requiere piel donante y alcance sin tensión) o injerto en malla (si TODO el lecho es vascular e inmovilización fiable). Inspeccionar el CENTRO del lecho felino y proteger más por el riesgo de falsa cicatrización.
+
+[acordeon] 14 · Análisis de fallos postoperatorios :: Identifica el MECANISMO, no lo atribuyas a "mala cicatrización". Necrosis marginal → tensión excesiva, riego dañado, compresión o lesión térmica. Congestión difusa del colgajo → obstrucción venosa, torsión del pedículo, rotación excesiva o presión en la base. Seroma → espacio muerto, movimiento o drenaje inadecuado. Dehiscencia → bordes necróticos, infección, mala colocación de suturas, carga excesiva, autotraumatismo o hipoproteinemia. Mantener restricción de actividad hasta que el tejido tenga fuerza biológica suficiente, no solo hasta que la superficie se vea cerrada.
+
+## Bloque 3 · Repaso con tarjetas (voltéalas)
+
+[flip] Las 4 preguntas de decisión quirúrgica :: Viable/perfundido · contaminación controlada · alcanza sin tensión · preserva función (VLAF).
+[flip] ¿Qué plexo es crítico para colgajos? :: El plexo SUBDÉRMICO.
+[flip] Leucocito dominante a las 48-96 h y su rol :: Macrófago; rol REGULATORIO (activa fibroblastos y angiogénesis).
+[flip] Velocidad de la granulación :: ~0.4-1 mm/día.
+[flip] ¿Cuándo es clínicamente evidente la contracción? :: ~5-9 días.
+[flip] Fuerza de la herida a las 3 semanas :: Solo ~20-30 % de la fuerza madura (máximo final ~70-80 %).
+[flip] Fuerza de incisión felina a 7 días vs perro :: ~50 % de la canina.
+[flip] Temperaturas críticas en electrocirugía :: ~45 °C muerte celular; ~65 °C desnaturaliza el colágeno.
+[flip] Presión del lavado con bolsa a 300 mmHg :: ~7-8 psi (la jeringa + aguja 18 G ≈ 18.4 psi, más variable).
+[flip] Ángulo de la Z-plastia :: ~45-60° (clásico 60°); transfiere la tensión al eje perpendicular.
+[flip] ¿Cuántas uniones tiene el pliegue axilar? :: CUATRO (cada superficie a la extremidad y a la pared).
+[flip] ¿Cuánto puede rotar un colgajo axial? :: Hasta ~180°; más = riesgo de congestión venosa.
+[flip] Orden de la "toma" del injerto :: Imbibición plasmática → inosculación → revascularización → supervivencia estable (0-48 h / 48-72 h / días 3-4 / días 7-8).
+[flip] 3 causas mayores de fracaso del injerto :: Separación del lecho, infección y movimiento.
+
+## Bloque 4 · Puntos clave y posibles preguntas
+
+[acordeon] Posibles preguntas de examen (ábrelas) :: 1) Las 4 preguntas de decisión. 2) Los 3 plexos y cuál es crítico. 3) Por qué la disección distal debe ser profunda. 4) Fases de la cicatrización y sus eventos. 5) Infección vs contaminación vs colonización. 6) Granulación sana vs no sana. 7) Por qué el color solo no basta. 8) Falsa cicatrización felina. 9) Los 6 principios de Halsted. 10) Temperaturas de muerte celular y del colágeno. 11) Clasificación de heridas con ejemplos. 12) Presión del lavado (bolsa vs jeringa 18 G). 13) Qué NO aplicar a tejido viable. 14) Modalidades de cierre. 15) Los 4 elementos del plan. 16) Qué es el pinch test. 17) Walking sutures y contraindicaciones. 18) Técnica y propósito de la Z-plastia. 19) Las 4 uniones del pliegue axilar. 20) Subdérmico vs axial. 21) Por qué >180° es riesgoso. 22) Requisitos del lecho para injerto. 23) Por qué una incisión cerrada no es fuerte. 24) Perfusión y resistencia a infección. 25) Factores sistémicos que retrasan.
+
+[clave] Consejo final: en reconstructiva, el método correcto es el MÁS SIMPLE que dé cobertura durable, perfundida, sin tensión y que preserve la función. Cobertura sola no basta: debe resistir contaminación y movimiento.`;
+
+/* ---------- Contenido del Tema 3 ---------- */
+const GUIA_TEMA_3 = `# Cómo usar esta guía
+Manejo del dolor perioperatorio en perros y gatos (fisiopatología, evaluación y estrategias). Acordeones para desplegar cada sección; al final, tarjetas de repaso, dosis de referencia y escalas.
+
+[clave] Idea madre: la analgesia se PLANIFICA antes de la primera incisión. La meta no es un paciente inmóvil ni un solo score bajo, sino uno cómodo y estable que pueda descansar, comer, respirar, moverse y recuperar función.
+
+[regla] Las 4 preguntas del marco clínico: (1) ¿Qué mecanismos generan/amplifican el dolor en ESTE paciente? (2) ¿Cómo lo reconoceré y mediré en esta especie e individuo? (3) ¿Qué intervenciones reducen el estímulo nociceptivo sin riesgo inaceptable? (4) ¿Cuándo y cómo reevalúo, rescato y reviso el plan?
+
+## Bloque 1 · Dolor y nocicepción
+
+[acordeon] 2.1 · Nocicepción vs. dolor :: <b>Nocicepción</b> = proceso neural que detecta, codifica, transmite y modula estímulos dañinos; puede ocurrir en un paciente anestesiado SIN experiencia consciente. <b>Dolor</b> = la experiencia sensorial y emocional. Como perros y gatos no lo reportan, el dolor se INFIERE del comportamiento, contexto, examen, lesión esperada y respuesta a la analgesia.
+
+[trampa] No poder comunicar NO excluye el dolor. Un paciente callado no está necesariamente cómodo. Algunos gatos RONRONEAN con dolor o estrés: el ronroneo NO es prueba de comodidad.
+
+[acordeon] 2.2 · Vía nociceptiva (5 pasos) :: (1) <b>Transducción:</b> el estímulo nocivo se convierte en actividad eléctrica en el nociceptor; los mediadores inflamatorios bajan el umbral. (2) <b>Transmisión:</b> por fibras A-delta (rápido, bien localizado) y C (lento, difuso, persistente) al asta dorsal. (3) <b>Modulación:</b> se amplifica o inhibe en niveles periférico, espinal y supraespinal. (4) <b>Proyección:</b> a tronco, tálamo, límbico y corteza. (5) <b>Percepción:</b> en el paciente consciente; la modifican miedo, ansiedad, experiencia previa, ambiente, enfermedad y fármacos.
+
+[acordeon] 2.3 · Tipos de dolor clínico :: <b>Nociceptivo</b> (vías intactas activadas por lesión). <b>Somático</b> (piel, fascia, músculo, hueso, articulación; mejor localizado). <b>Visceral</b> (órganos internos; difuso, mal localizado, con defensa y signos autonómicos). <b>Inflamatorio</b> (mediadores que sensibilizan). <b>Neuropático</b> (lesión del sistema somatosensorial; ardor, alodinia, dolor espontáneo, respuestas desproporcionadas). Tras cirugía se SUPERPONEN (ej. una fractura mezcla somático + inflamatorio + neural).
+
+## Bloque 2 · Sensibilización y consecuencias
+
+[acordeon] 3.1 · Sensibilización periférica :: Células dañadas, plaquetas e inmunes liberan prostaglandinas, bradicinina, H⁺, K⁺, ATP, citocinas, histamina, serotonina, neuropéptidos y factores de crecimiento. Esta "sopa" inflamatoria baja el umbral del nociceptor, aumenta la descarga y recluta aferentes. Resultado: HIPERALGESIA PRIMARIA en el sitio lesionado. AINEs y anestésicos locales reducen distintos componentes de este estímulo periférico.
+
+[acordeon] 3.2 · Sensibilización central (wind-up) :: El estímulo repetido/intenso de fibras A-delta y C aumenta la excitabilidad del asta dorsal. Glutamato, sustancia P y CGRP activan receptores NMDA, entra calcio y hay señalización intracelular. <b>Wind-up:</b> la respuesta espinal CRECE pese a un estímulo periférico constante. Baja la inhibición de glicina y GABA; el tacto inocuo (A-beta) puede interpretarse como dolor. Manifestaciones: hiperalgesia secundaria, alodinia, campos receptivos ampliados, dolor espontáneo y persistente.
+
+[clave] La sensibilización YA establecida es más difícil de controlar que el estímulo inicial. Por eso la analgesia debe empezar ANTES de la lesión y mantenerse durante la cirugía y la recuperación (analgesia preventiva).
+
+[acordeon] 3.3 · Efectos sistémicos del dolor :: Activa respuestas simpatoadrenal, hipotalámica y pituitaria. Catecolaminas → ↑FC, tono vascular, demanda de O₂ miocárdico y arritmias. Dolor torácico/abdominal alto → respiración superficial, atelectasia, desajuste V/Q, hipoxemia. Vasoconstricción esplácnica → íleo, náusea, vómito, anorexia. También: alteración del sueño, miedo, menos acicalamiento e interacción, movilidad reducida.
+
+[trampa] La analgesia NO es exitosa solo porque bajó la FC o el paciente está sedado. El éxito se ve en MÁS comodidad y función SIN comprometer ventilación, perfusión, temperatura, despertar, función GI ni movilidad.
+
+## Bloque 3 · Reconocer y medir el dolor
+
+[acordeon] 4.1 · Evaluación conductual :: El comportamiento es la expresión más informativa (interpretado en contexto). <b>Perros:</b> inquietud, tensión, retraimiento, quietud inusual, reticencia a levantarse, cojera, guarding, agresión o atención excesiva a la herida; jadeo, temblor, posturas anómalas. <b>Gatos:</b> menos actividad, se esconden, encogidos, cabeza baja, ojos entrecerrados, orejas aplanadas/rotadas, hocico tenso, protegen la zona, dejan de acicalarse. La vocalización puede faltar en ambos.
+
+[trampa] FC, FR, presión, tamaño pupilar y hormonas de estrés cambian con el dolor PERO también con miedo, hipovolemia, hipoxemia, fiebre, hipotermia, fármacos (opioides, alfa-2) y enfermedad. Las variables fisiológicas dan CONTEXTO; NO se usan como score de dolor independiente.
+
+[acordeon] 4.2 · Secuencia de evaluación (orden importa) :: (1) <b>Observar sin molestar</b> a distancia: postura, cara, actividad, patrón respiratorio, atención a la herida, interacción. (2) <b>Acercarse e interactuar:</b> respuesta al observador, mentación, miedo/ansiedad/sedación/disforia. (3) <b>Movilidad</b> si es seguro: levantarse, marcha, apoyo, transiciones. (4) <b>Palpar al final:</b> cerca y luego en el sitio doloroso; detener si causa angustia innecesaria. (5) <b>Integrar</b> con procedimiento, tiempo, fármacos, fisiología y confusores.
+
+[acordeon] 4.3 · Escalas compuestas y umbrales (¡preguntable!) :: Usar el instrumento validado SIN modificar, en el orden indicado, con el denominador e umbral correctos, y el MISMO en basal y seguimiento. <b>Glasgow CMPS-SF (perro):</b> dar/escalar analgesia a ≥6/24; si no se puede evaluar la movilidad, el umbral es ≥5/20 (NO intercambiar denominadores). <b>Glasgow CMPS-Feline:</b> instrumento de 20 puntos, intervención a ≥5/20; observar ANTES de tocar al gato. <b>UNESP-Botucatu MCPS (gato):</b> versión de 30 puntos; >7/30 apoya rescate.
+
+[trampa] El puntaje es un proceso SERIAL: basal preop, al ingresar a recuperación, en intervalos y tras cada intervención. Las TENDENCIAS informan más que un número aislado. Un score bajo en un paciente muy sedado o hipotérmico NO prueba comodidad. Un umbral apoya la decisión de rescate; no reemplaza el juicio clínico.
+
+## Bloque 4 · Analgesia preventiva y multimodal
+
+[acordeon] 5.1-5.2 · Preventiva y multimodal :: <b>Preventiva:</b> reducir el estímulo y la sensibilización durante TODO el periodo en que pueden desarrollarse (más amplio que una sola inyección preincisional); concentraciones efectivas y bloqueo presentes ANTES del estímulo, sin huecos al terminar un bloqueo/infusión. <b>Multimodal (balanceada):</b> combinar intervenciones en sitios complementarios (tejido, nervio periférico, médula, vías descendentes, centros superiores). Plan típico: opioide + técnica locorregional + AINE (si elegible) + ketamina o alfa-2 cuando se justifique.
+
+[clave] Multimodal es combinación CON PROPÓSITO, no acumulación de fármacos. Cada componente necesita: objetivo definido, beneficio previsto, revisión de contraindicaciones, plan de monitoreo y criterio de retiro.
+
+[acordeon] 5.3 · Diseño del plan individual (4 dominios) :: <b>Paciente</b> (especie, edad, temperamento, basal de dolor, estado cardiopulmonar, función renal/hepática, hidratación, hemostasia, historia GI, neurológico, enfermedad y fármacos concurrentes). <b>Procedimiento</b> (lesión esperada, sitio, duración, posición, inflamación, posible lesión nerviosa, dolor al movimiento). <b>Mecanismo</b> (somático, visceral, inflamatorio, neuropático, sensibilización). <b>Recursos</b> (fármacos, experiencia en regional, equipo, monitoreo, personal, capacidad de rescate).
+
+## Bloque 5 · Fármacos (roles y dosis de referencia)
+
+[acordeon] 6.1 · Opioides :: Pilar del dolor moderado-severo. <b>Agonistas mu completos</b> (morfina, hidromorfona, fentanilo, metadona) = máxima eficacia titulable para dolor intenso. <b>Buprenorfina</b> = agonista mu PARCIAL, buena duración, útil en gatos (incluida vía oral transmucosa). <b>Butorfanol</b> = agonista kappa / antagonista mu, analgesia más corta y leve; sirve para dolor leve, sedación en combinaciones, antitusivo o reversión parcial, NO como agente único para dolor quirúrgico intenso.
+
+[acordeon] 6.1 · Dosis de referencia de opioides (tabla) :: <b>Hidromorfona</b> — Perro: 0.05-0.2 mg/kg IM/SC c/2-4 h; 0.05-0.1 mg/kg IV c/2-4 h. Gato: 0.03-0.1 mg/kg IM/SC; 0.05-0.1 IV. Vigilar ventilación, náusea, disforia y temperatura (la HIPERTERMIA postop es preocupación felina). <b>Buprenorfina</b> — Perro: 0.005-0.02 mg/kg IM/IV c/4-8 h. Gato: 0.02-0.04 IM/IV; 0.01-0.02 oral transmucosa c/6-8 h. Alta afinidad → difícil de revertir. <b>Butorfanol</b> — Perro y gato: 0.1-0.4 mg/kg IV/IM c/1-3 h. <b>Naloxona</b> — 0.002-0.1 mg/kg IM/IV/SC, titular al efecto adverso (revierte también la analgesia; su efecto puede ser más corto que el del opioide).
+
+[trampa] Monitoreo de opioides: la FR sola NO mide ventilación (un patrón lento pero adecuado ≠ hipoventilación con retención de CO₂). Sedación NO es analgesia y un paciente inmóvil PUEDE tener dolor. La agitación puede ser dolor, miedo, delirio de emergencia, disforia, hipoxemia, hipotermia, distensión vesical o náusea. Ante sospecha de disforia, primero corrige causas reversibles; la naloxona se TITULA al efecto (no en bolo grande).
+
+[acordeon] 6.2 · AINEs :: Inhiben la COX → menos prostaglandinas, inflamación y dolor inflamatorio. COX-1 = funciones homeostáticas (mucosa gástrica, plaquetas, perfusión renal); COX-2 inducida en inflamación (también con roles constitutivos). Inicio lento (~45-60 min) y efecto prolongado (12-24 h) → buen componente pero NO único para dolor intenso inmediato. Evaluar elegibilidad: hidratación/volumen, presión/perfusión, función renal/hepática, enfermedad/sangrado GI, hemostasia, edad, fármacos.
+
+[trampa] NO combinar dos AINEs. NO combinar AINE + glucocorticoide. Posponer en hipotensión/hipovolemia no controlada o compromiso renal. Usar la dosis etiquetada efectiva más baja. Suspender y consultar si hay vómito, diarrea, melena, anorexia, letargo, cambio de sed/orina o ictericia.
+
+[acordeon] 6.3 · Agonistas alfa-2 :: Dexmedetomidina, medetomidina, xilacina (la xilacina es menos selectiva). Dan sedación, relajación y analgesia (supraespinal, espinal, periférica). Útiles en dolor visceral, contención, ahorro anestésico y multimodal; reversibles con atipamezol. Cardiovascular DEFINE su uso: vasoconstricción periférica → ↑resistencia y presión con bradicardia refleja y ↓gasto; luego puede haber hipotensión. Referencia dexmedetomidina: 1-10 µg/kg IV c/4 h; CRI: carga 1 µg/kg y 0.5-3 µg/kg/h.
+
+[trampa] NO trates la bradicardia por alfa-2 de forma refleja sin evaluar presión, calidad del pulso, perfusión, profundidad y fase del fármaco: subir la FC durante vasoconstricción marcada AUMENTA el trabajo miocárdico.
+
+[acordeon] 6.4 · Ketamina subanestésica :: Antagonista NMDA → reduce wind-up y sensibilización central. Es ADJUNTO, no reemplaza opioide, regional ni AINE. Mayor valor cuando se espera estímulo intenso/persistente, altos requerimientos de opioide o hiperalgesia. Referencia: carga 0.5 mg/kg IV, luego 10 µg/kg/min intraop (0.6 mg/kg/h) y 2 µg/kg/min postop (0.12 mg/kg/h). Confirmar conversiones de unidades y monitorizar al paciente.
+
+[acordeon] 6.5 · Anestésicos locales y locorregional :: Bloquean canales de Na⁺ → interrumpen el impulso ANTES de que llegue a la médula. De los métodos más directos para reducir nocicepción intraop, inhalante, dolor postop y carga sistémica. Técnicas: infiltración incisional, bloqueos de campo, perineural/nervio periférico, de plexo, epidural, catéteres de herida. <b>Bupivacaína:</b> inicio más lento que lidocaína (15-20 min), duración ~4-6 h; 1-2 mg/kg nervio, 0.5-1 mg/kg epidural.
+
+[trampa] La bupivacaína NUNCA IV (cardiotóxica). Incorpora su inicio lento al momento de aplicarla y ten un plan sistémico listo antes de que termine el bloqueo.
+
+[acordeon] 6.5.1 · Cálculo de dosis segura (pasos) :: (1) Elige la dosis máx (mg/kg) según fármaco/especie/vía. (2) Multiplica mg/kg × peso (kg) = mg totales máximos. (3) Convierte concentración: 0.5 % = 5 mg/mL · 0.25 % = 2.5 mg/mL · 2 % = 20 mg/mL. (4) Divide mg permitidos ÷ mg/mL = volumen máximo. (5) SUMA todos los sitios (infiltración + bloqueos + epidural + catéter) al MISMO total acumulado; etiqueta y documenta todo.
+
+[acordeon] 6.6 · Adjuvantes :: <b>Gabapentina:</b> dolor neuropático/hipersensibilidad; vigilar sedación, ataxia, función renal. <b>Amantadina:</b> modula NMDA, sobre todo en dolor crónico/persistente. <b>Amitriptilina:</b> en neuropáticos selectos (riesgos anticolinérgicos, cardiovasculares, sedantes). NO reemplazan la combinación perioperatoria central del dolor agudo.
+
+## Bloque 6 · Cirugía, rescate y continuidad
+
+[acordeon] 7 · Técnica quirúrgica y recuperación :: La operación es PARTE del plan analgésico: planificación anatómica, disección gentil, poca tracción/aplastamiento, hemostasia meticulosa, preservar perfusión, evitar tensión/compresión, tiempo quirúrgico eficiente. Más fármaco NO compensa isquemia, hematoma, desecación, atrapamiento o una reparación inestable evitables. Recuperación: posición y acolchado, control activo de temperatura, O₂/ventilación si se indica, ambiente tranquilo, vejiga a tiempo, comida/agua si es seguro; frío en procedimientos musculoesqueléticos selectos.
+
+[acordeon] 9 · Analgesia de rescate (secuencia) :: El rescate es una RESPUESTA PLANIFICADA, no un fracaso del plan. Al alcanzar el umbral validado o con dolor/función claramente comprometida: (1) Confirmar con la escala y el contexto (no demorar si el dolor es severo). (2) Revisar confusores/amenazas: obstrucción de vía aérea, hipoxemia, hipoventilación, hipotensión, hemorragia, hipo/hipertermia, distensión vesical, náusea, disforia, vendaje/férula. (3) Intervención por mecanismo: agonista mu titulado para dolor intenso, reforzar regional, AINE si recién elegible, o adjunto. (4) Reevaluar al inicio esperado del fármaco. (5) Documentar; si no mejora, reconsiderar diagnóstico, verificar cálculos y escalar.
+
+[trampa] Dolor, ansiedad, delirio de emergencia, disforia por opioide, hipoxemia, hipotermia, náusea y distensión vesical TODOS producen agitación. Tratar a todo paciente inquieto con más opioide —o revertir a todo inquieto tratado con opioide— puede EMPEORAR el problema. Liga siempre conducta ↔ fisiología ↔ tiempo ↔ respuesta.
+
+[acordeon] 10 · Monitoreo postop, documentación y alta :: Evaluar al ingresar a recuperación, tras cada intervención, antes de cambiar nivel de cuidado y antes del alta: vía aérea, patrón/ventilación, oxigenación, FC/ritmo, presión/perfusión, temperatura, score de dolor, sedación, disforia, náusea/vómito, hidratación, orina, herida/drenajes. <b>Handover:</b> último score + herramienta, respuesta a cada fármaco/bloqueo, duración esperada, dosis acumulada de anestésico local, umbral de rescate, restricciones y responsable del siguiente control. <b>Alta:</b> solo si el dolor se controla con un plan casero factible y hay estabilidad fisiológica; instrucciones escritas y signos de alarma; NUNCA analgésicos humanos salvo prescripción específica.
+
+[trampa] Una FC normal NO justifica negar el rescate a un paciente con score conductual validado alto. Un solo valor fisiológico o un score aislado no anulan la TENDENCIA global.
+
+[acordeon] 11 · Razonamiento clínico aplicado :: Perro de 18 kg con fractura femoral que sigue con dolor pese al opioide: NO repitas el mismo fármaco sin analizar. Confirma dolor con evaluación estructurada; revisa opioide/dosis/vía/tiempo/respuesta; evalúa ventilación, perfusión, temperatura, mentación, náusea, vejiga, férula y progresión de la lesión. Plan más fuerte: titular agonista mu + bloqueo periférico/neuraxial + AINE tras estabilizar + ketamina si se indica. Si además está inquieto E hipotérmico: calienta seguro, confirma oxigenación/ventilación, revisa sitio y vejiga, descarta disforia/náusea y repite el score. Regla central: trata el dolor pronto MIENTRAS pruebas en paralelo explicaciones alternativas y amenazas fisiológicas.
+
+## Bloque 7 · Repaso con tarjetas
+
+[flip] Nocicepción vs. dolor :: Nocicepción = proceso neural (puede darse anestesiado); dolor = experiencia consciente.
+[flip] Los 5 pasos de la vía nociceptiva :: Transducción → transmisión → modulación → proyección → percepción.
+[flip] ¿Qué es el wind-up? :: La respuesta espinal crece pese a un estímulo periférico constante (sensibilización central).
+[flip] Umbral del Glasgow CMPS-SF (perro) :: ≥6/24 (o ≥5/20 si no se evalúa la movilidad; no mezclar denominadores).
+[flip] Umbral del Glasgow CMPS-Feline :: ≥5/20 (instrumento de 20 puntos).
+[flip] Umbral del UNESP-Botucatu (gato) :: >7/30.
+[flip] ¿Butorfanol para dolor quirúrgico intenso? :: NO; kappa agonista/mu antagonista, solo dolor leve o combinaciones.
+[flip] ¿Buprenorfina? :: Agonista mu PARCIAL; útil en gatos, incluso oral transmucosa.
+[flip] ¿Bupivacaína IV? :: ¡NUNCA! Es cardiotóxica. Inicio 15-20 min, dura ~4-6 h.
+[flip] Concentraciones: 0.5 % / 0.25 % / 2 % :: 5 mg/mL / 2.5 mg/mL / 20 mg/mL.
+[flip] Rol de la ketamina subanestésica :: Antagonista NMDA; reduce wind-up/sensibilización central (adjunto).
+[flip] ¿Tratar reflejamente la bradicardia por alfa-2? :: No; evalúa presión y perfusión primero (subir FC en vasoconstricción ↑trabajo miocárdico).
+
+## Bloque 8 · Principios esenciales
+
+[clave] Diez reglas de oro: (1) Anticipa el dolor, no esperes a verlo severo. (2) Controla nocicepción Y dolor en anestesia y recuperación. (3) Previene la sensibilización (analgesia antes y continuidad después). (4) Conducta = base; fisiología = contexto, no sustituto. (5) Una escala validada, bien aplicada, con su umbral; sigue tendencias. (6) Plan multimodal con propósito, con locorregional cuando sea apropiado. (7) Elige y monitoriza cada fármaco según especie, órganos y perfusión. (8) Sedación ≠ analgesia; agitación ≠ dolor. (9) La cirugía atraumática, la enfermería, la temperatura y la rehabilitación TAMBIÉN son analgesia. (10) Reevalúa tras cada intervención y cambia el plan si no mejora comodidad o función.`;
+
+/* ---------- Guías precargadas (semillas) ----------
+   Se añaden si todavía no existen (comparando por 'seed').
+   Así puedo agregar temas nuevos sin borrar tus clases ni tus notas. */
+const SEEDS = [
+  {
+    seed: "tema1-asepsia",
+    title: "Asepsia, Esterilización y Perioperatorio",
+    topic: "Tema 1 · Cirugía I · Animales de Compañía · Guía integral para el parcial",
+    body: GUIA_TEMA_1
+  },
+  {
+    seed: "tema2-cicatrizacion",
+    title: "Cicatrización y Cirugía Reconstructiva",
+    topic: "Tema 2 · Cirugía I · Heridas, colgajos e injertos en perros y gatos",
+    body: GUIA_TEMA_2
+  },
+  {
+    seed: "tema3-dolor",
+    title: "Manejo del Dolor Perioperatorio",
+    topic: "Tema 3 · Cirugía I · Nocicepción, evaluación y analgesia en perros y gatos",
+    body: GUIA_TEMA_3
+  }
+];
+
+let seedsChanged = false;
+// Migración: si ya existe un Tema 1 guardado antes (sin 'seed'), etiquetarlo para no duplicarlo.
+const legacyT1 = classes.find(c => !c.seed && c.title === "Asepsia, Esterilización y Perioperatorio");
+if(legacyT1){ legacyT1.seed = "tema1-asepsia"; seedsChanged = true; }
+
+for(const s of SEEDS){
+  if(!classes.some(c => c.seed === s.seed)){
+    classes.push({ id: uid(), seed: s.seed, title: s.title, topic: s.topic, body: s.body });
+    seedsChanged = true;
+  }
+}
+if(seedsChanged) save();
+
+renderList();
+renderContent();
+</script>
+</body>
+</html>

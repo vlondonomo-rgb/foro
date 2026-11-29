@@ -172,6 +172,24 @@
   .flip-front{background:var(--accent);color:#fff;font-weight:600}
   .flip-back{background:var(--panel);color:var(--ink);transform:rotateY(180deg);border:1px solid var(--line)}
 
+  /* Quiz opción múltiple */
+  .quiz{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0;box-shadow:var(--shadow)}
+  .quiz-q{font-weight:700;font-size:16px;margin-bottom:12px;color:var(--ink)}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px}
+  .quiz-opt{display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:#faf8f4;font-family:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+  .quiz-opt:hover:not(.disabled){border-color:var(--accent);background:var(--accent-soft)}
+  .quiz-opt.disabled{cursor:default}
+  .quiz-letter{flex:0 0 26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:7px;background:var(--accent-soft);color:var(--accent-dark);font-weight:700;font-size:13px}
+  .quiz-opt.correct{border-color:#3f7d6e;background:#e7f1ee}
+  .quiz-opt.correct .quiz-letter{background:var(--accent);color:#fff}
+  .quiz-opt.wrong{border-color:var(--trap);background:var(--trap-soft)}
+  .quiz-opt.wrong .quiz-letter{background:var(--trap);color:#fff}
+  .quiz-expl{margin-top:13px;padding:12px 14px;border-radius:10px;background:var(--key-soft);border-left:4px solid var(--key);font-size:14.5px}
+  .quiz-expl .lbl{display:block;font-weight:700;font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:var(--key);margin-bottom:4px}
+  .quiz-verdict{font-weight:700;margin-bottom:8px;font-size:15px}
+  .quiz-verdict.ok{color:var(--accent-dark)}
+  .quiz-verdict.no{color:var(--trap)}
+
   /* Notitas */
   .notes-box{margin-top:34px;background:var(--note-soft);border:1px dashed #cdbce8;border-radius:12px;padding:16px 18px}
   .notes-box .lbl{font-weight:700;color:var(--note);display:flex;align-items:center;gap:7px;margin-bottom:8px}
@@ -253,7 +271,8 @@
           <code>[trampa] texto</code> ·
           <code>[regla] texto</code> ·
           <code>[flip] pregunta :: respuesta</code> (tarjeta) ·
-          <code>[acordeon] Título :: contenido</code>
+          <code>[acordeon] Título :: contenido</code> ·
+          <code>[quiz] pregunta :: correcta ~ opción ~ opción :: explicación</code> (opción múltiple; la 1ª opción es la correcta)
         </div>
       </div>
     </div>
@@ -338,6 +357,26 @@ function render(raw){
     else if(m = t.match(/^\[acordeon\]\s*(.*?)\s*::\s*(.*)/i)){
       closeList();
       html+=`<details class="acc"><summary>${inline(m[1])}</summary><div class="acc-body">${inline(m[2])}</div></details>`;
+    }
+    else if(m = t.match(/^\[quiz\]\s*(.*?)\s*::\s*(.*?)\s*::\s*(.*)/i)){
+      // [quiz] pregunta :: opcionCorrecta ~ opcion ~ opcion :: explicación
+      closeList();
+      const q = m[1];
+      const opts = m[2].split("~").map(o=>o.trim()).filter(o=>o);
+      const expl = m[3];
+      const correct = opts[0];                       // la 1ª es la correcta
+      const shuffled = opts.map((o,i)=>({o,i}))
+        .sort(()=>Math.random()-0.5);                // mezclar el orden
+      const letters = ["A","B","C","D","E","F"];
+      let optsHtml = shuffled.map((item,idx)=>{
+        const ok = item.i===0 ? "1" : "0";
+        return `<button type="button" class="quiz-opt" data-ok="${ok}" onclick="answerQuiz(this)">`
+          + `<span class="quiz-letter">${letters[idx]}</span>`
+          + `<span>${inline(item.o)}</span></button>`;
+      }).join("");
+      html+=`<div class="quiz"><div class="quiz-q">❓ ${inline(q)}</div>`
+        + `<div class="quiz-opts">${optsHtml}</div>`
+        + `<div class="quiz-expl" style="display:none"><span class="lbl">Explicación</span>${inline(expl)}</div></div>`;
     }
     else if(m = t.match(/^[-*]\s+(.*)/)){
       if(listType!=="ul"){ closeList(); html+="<ul>"; listType="ul"; }
@@ -425,6 +464,24 @@ function renderContent(){
 }
 
 function openClass(id){ activeId=id; renderList(document.getElementById("search").value); renderContent(); window.scrollTo(0,0); document.querySelector("main").scrollTo(0,0); }
+
+/* ---------- Quiz de opción múltiple ---------- */
+function answerQuiz(btn){
+  const quiz = btn.closest(".quiz");
+  if(quiz.classList.contains("answered")) return;   // ya respondida
+  quiz.classList.add("answered");
+  const chosenOk = btn.dataset.ok === "1";
+  quiz.querySelectorAll(".quiz-opt").forEach(b=>{
+    b.classList.add("disabled");
+    if(b.dataset.ok === "1") b.classList.add("correct");      // marca la correcta
+    if(b===btn && !chosenOk) b.classList.add("wrong");        // marca la elegida si falló
+  });
+  btn.classList.add(chosenOk ? "chosen-right" : "chosen-wrong");
+  const expl = quiz.querySelector(".quiz-expl");
+  expl.style.display = "block";
+  expl.insertAdjacentHTML("afterbegin",
+    `<div class="quiz-verdict ${chosenOk?'ok':'no'}">${chosenOk?'✅ ¡Correcto!':'❌ Incorrecto'}</div>`);
+}
 
 /* ---------- Modal ---------- */
 function openModal(isEdit){
@@ -617,7 +674,29 @@ Esta guía integra los tres documentos del tema. Cada bloque está en un acorde�
 
 [trampa] 11) Ausencia de movimiento no asegura inconsciencia ni analgesia. 12) Signos vitales estables no excluyen hemorragia (compensación). 13) Taquicardia/taquipnea/hipertensión en dolor son inespecíficas. 14) Sedación peligrosa = compromete ventilación o vía aérea. 15) El alta no depende de las horas, sino de estabilidad + función + cuidador. 16) "Todo salió bien" no es un handoff. 17) Plasma H₂O₂ sin aireación; EtO con aireación obligatoria. 18) Paquete húmedo = contaminado aunque completara el ciclo. 19) La fecha no reemplaza la inspección. 20) Más antiséptico no es mejor si se acumula o queda húmedo.
 
-## Bloque E · Plan de estudio para el parcial
+## Bloque E · Preguntas de opción múltiple (haz clic en tu respuesta)
+
+[quiz] ¿Cuál enunciado sobre la clasificación ASA es correcto? :: Resume la severidad de la enfermedad del paciente y no incluye por sí sola la dificultad técnica ~ Incluye la dificultad técnica y la duración de la cirugía ~ Un paciente ASA I no puede someterse a una cirugía compleja ~ El ASA se asigna según el procedimiento planificado :: El ASA describe la SEVERIDAD SISTÉMICA del paciente. No considera dificultad técnica, duración, urgencia ni recursos. Por eso un ASA I sano puede tener una cirugía compleja y seguir siendo ASA I.
+
+[quiz] Paciente anestesiado con MAP sostenida de 55 mmHg. ¿Qué es lo más correcto? :: Identificar el mecanismo de hipotensión, verificar la señal y tratar la causa ~ Asumir que es normal durante la anestesia ~ Aumentar la profundidad anestésica ~ Ignorarlo si la SpO₂ es 99 % :: MAP <60 mmHg es un umbral de PREOCUPACIÓN (riesgo renal/cerebral), no un diagnóstico. Primero verifica señal/manguito/paciente, luego identifica el mecanismo (volumen, bradicardia, vasodilatación, profundidad excesiva, hemorragia) y trata la causa. La SpO₂ normal NO descarta hipoperfusión.
+
+[quiz] ¿Cuál es la fórmula correcta de la presión arterial media? :: MAP = DAP + (SAP − DAP) / 3 ~ MAP = (SAP + DAP) / 2 ~ MAP = SAP − DAP ~ MAP = (SAP + 2·DAP) / 3 :: La MAP pondera más la diástole porque el corazón pasa más tiempo en diástole. Se calcula como la diastólica más un tercio de la presión de pulso (SAP − DAP).
+
+[quiz] Un manguito de presión arterial demasiado ESTRECHO produce lecturas... :: Falsamente altas ~ Falsamente bajas ~ Correctas ~ Impredecibles :: Regla: el ancho del manguito debe ser ~40-60 % de la circunferencia del miembro. Manguito ESTRECHO → lecturas falsamente ALTAS; manguito ANCHO → falsamente bajas.
+
+[quiz] ¿Cuál afirmación sobre la capnografía es correcta? :: Puede detectar desconexiones, reinhalación y reducción de perfusión pulmonar ~ Mide directamente la oxigenación ~ ETCO₂ y PaCO₂ son sinónimos ~ Un ETCO₂ elevado con SpO₂ normal es tranquilizador :: La capnografía mide VENTILACIÓN (CO₂), no oxigenación. ETCO₂ solo aproxima la PaCO₂ cuando pulmón y perfusión son adecuados. Detecta desconexiones, reinhalación y caídas de perfusión pulmonar.
+
+[quiz] SpO₂ 99 % y ETCO₂ 58 mmHg con O₂ suplementario. ¿Interpretación más correcta? :: Puede tener hipoventilación enmascarada por alta FiO₂ ~ Está bien oxigenado y bien ventilado ~ La SpO₂ descarta hipoventilación ~ El ETCO₂ elevado es un artefacto :: Con O₂ suplementario la SpO₂ puede verse bien aunque el paciente hipoventile (retenga CO₂). Oxigenación y ventilación son dominios distintos: un ETCO₂ alto con SpO₂ normal NO es tranquilizador.
+
+[quiz] ¿Cuál es la secuencia correcta de reprocesamiento? :: Pretratar → desmontar → lavar → enjuagar → secar e inspeccionar → empacar y procesar ~ Lavar → desmontar → pretratar → secar → empacar ~ Desmontar → empacar → lavar → secar ~ Pretratar → empacar → lavar → procesar :: Sin limpieza completa, ninguna cifra de tiempo o temperatura esteriliza. Empacar suciedad oculta el fallo, no lo corrige. Por eso se limpia y seca ANTES de empacar y procesar.
+
+[quiz] ¿Qué método de esterilización requiere aireación OBLIGATORIA? :: Óxido de etileno (EtO) ~ Plasma de H₂O₂ ~ Autoclave de vapor ~ Calor seco :: El EtO deja residuos tóxicos → la aireación NO es opcional. El plasma de H₂O₂, en cambio, no deja residuos tóxicos y no requiere aireación.
+
+[quiz] ¿Cuál de estos paquetes se considera CONTAMINADO? :: Paquete con condensación en el interior ~ Paquete seco, sellado e íntegro ~ Paquete en área limpia y cerrada ~ Paquete manipulado lo mínimo :: La humedad/condensación rompe la barrera estéril (permite el paso de microorganismos). Un paquete húmedo está contaminado AUNQUE haya completado el ciclo: "completó un ciclo pero perdió la barrera".
+
+[quiz] Dirección correcta para aplicar antiséptico en la preparación quirúrgica :: En círculos desde la incisión (centro) hacia la periferia, sin regresar al centro ~ De la periferia hacia la incisión ~ De arriba hacia abajo en línea recta ~ Indistintamente, con suficiente solución :: Se empieza en la zona más limpia (la incisión) y se avanza a la más sucia (periferia). La esponja se desecha al llegar al borde y NUNCA vuelve al centro, para no devolver contaminación.
+
+## Bloque F · Plan de estudio para el parcial
 
 [acordeon] Cronograma de 6 días :: <b>Día 1</b> · A1–A4 (preoperatorio, ASA, estabilización): leer, hacer tablas propias, responder preguntas 1–2 y desarrollo 1–2. <b>Día 2</b> · A5–A6 (consentimiento, monitorización, capnografía, PA): memorizar fórmulas y umbrales; practicar capnograma. <b>Día 3</b> · A7 (postoperatorio, handoff, alta): estudiar criterios de transición y el caso integrador. <b>Día 4</b> · Bloque B (asepsia, Spaulding, reprocesamiento, esterilización, antisépticos): memorizar los 5 términos, 6 preguntas, 5 eslabones y tablas. <b>Día 5</b> · Repaso + autoevaluación: responder todo sin mirar. <b>Día 6</b> · Simulacro: volver a contestar y explicar en voz alta las trampas.
 
@@ -748,7 +827,31 @@ Cicatrización de heridas y cirugía reconstructiva en perros y gatos. Cada bloq
 [flip] Orden de la "toma" del injerto :: Imbibición plasmática → inosculación → revascularización → supervivencia estable (0-48 h / 48-72 h / días 3-4 / días 7-8).
 [flip] 3 causas mayores de fracaso del injerto :: Separación del lecho, infección y movimiento.
 
-## Bloque 4 · Puntos clave y posibles preguntas
+## Bloque 4 · Preguntas de opción múltiple (haz clic en tu respuesta)
+
+[quiz] ¿Qué plexo cutáneo es crítico para la viabilidad de la piel y la supervivencia de los colgajos? :: El plexo subdérmico ~ El plexo cutáneo ~ El plexo subpapilar ~ La epidermis :: El plexo SUBDÉRMICO es la base vascular de la piel y de los colgajos; por eso la disección debe preservarlo (profunda al músculo cutáneo donde exista). La epidermis es avascular.
+
+[quiz] ¿Cuál es el leucocito DOMINANTE entre las 48 y 96 h y cuál su papel principal? :: El macrófago; papel regulatorio (activa fibroblastos y angiogénesis) ~ El neutrófilo; papel puramente fagocítico ~ El linfocito; papel de memoria inmune ~ El eosinófilo; papel antiparasitario :: Los neutrófilos entran primero, pero a las 48-96 h dominan los macrófagos. Su rol central no es solo limpiar: es REGULATORIO (liberan citocinas y factores de crecimiento que coordinan la reparación).
+
+[quiz] ¿Cuánta fuerza tiene aproximadamente una herida cutánea a las 3 semanas? :: ~20-30 % de la fuerza madura ~ ~50 % ~ ~70-80 % ~ Prácticamente el 100 % :: A las 3 semanas la herida solo tiene 20-30 % de su fuerza final. El máximo que alcanza la piel cicatrizada es ~70-80 % del original. Por eso una incisión cerrada NO es necesariamente fuerte.
+
+[quiz] Sobre la cicatrización en GATOS vs perros, ¿qué es correcto? :: La fuerza de incisión felina a 7 días es ~50 % de la canina y existe la "falsa cicatrización" ~ Los gatos cicatrizan más rápido que los perros ~ La epitelización felina a 21 días es mayor (~89 %) ~ La contracción contribuye menos en gatos :: El gato cicatriza más LENTO: menor fuerza (~50 % a 7 días), menor perfusión temprana, epitelización ~34 % a 21 días (vs ~89 % en perro) y mayor aporte de la contracción. La "falsa cicatrización" explica la dehiscencia al retirar suturas.
+
+[quiz] ¿A qué temperatura ocurre la desnaturalización prominente del colágeno en electrocirugía? :: ~65 °C ~ ~37 °C ~ ~45 °C ~ ~100 °C :: Dos umbrales clave: ~45 °C = muerte celular crítica; ~65 °C = desnaturalización del colágeno. Por eso la electrocirugía se usa focal y al ajuste efectivo más bajo.
+
+[quiz] ¿Qué presión genera el sistema de lavado de bolsa de 1 L en manguito a 300 mmHg? :: ~7-8 psi ~ ~18 psi ~ ~1-2 psi ~ ~50 psi :: La bolsa presurizada a 300 mmHg da ~7-8 psi (reproducible). La jeringa 35-60 mL + aguja 18 G da ~18.4 psi, más variable y a menudo EXCESIVA (puede dañar tejido e impulsar bacterias a planos profundos).
+
+[quiz] ¿Cuál NO debe aplicarse rutinariamente a tejido viable expuesto en una herida? :: Alcohol ~ Salino isotónico estéril ~ Ringer lactato ~ Solución electrolítica balanceada :: El alcohol (y el peróxido, detergentes y antisépticos concentrados) es muy citotóxico para el tejido expuesto. El objetivo es reducción MECÁNICA de contaminación con solución isotónica, no esterilización química.
+
+[quiz] Una herida reciente de 2 horas, ¿cuándo se clasifica como SUCIA/infectada? :: Cuando contiene pus, tejido desvitalizado, contaminación fecal o víscera perforada ~ Nunca, porque es reciente ~ Siempre, por ser traumática ~ Solo después de 8 horas :: El tiempo no define "sucia". El "período dorado" de 6-8 h es un concepto de riesgo, no una regla. Una herida reciente YA es sucia si hay pus, necrosis, contaminación fecal o perforación de víscera.
+
+[quiz] En la Z-plastia, ¿qué pasa con la tensión y cuál es el ángulo habitual? :: Gana longitud en el limbo central y transfiere la tensión al eje perpendicular; ángulo ~45-60° ~ Elimina toda la tensión; ángulo de 90° ~ Aumenta la tensión en el mismo eje; ángulo de 30° ~ No cambia la tensión; ángulo de 60° fijo obligatorio :: La Z-plastia REDISTRIBUYE la tensión: gana longitud en el limbo central a costa de transferirla al eje perpendicular. El ángulo clásico es ~60° (rango práctico 45-60°). No es "hacer una cicatriz en Z".
+
+[quiz] ¿Cuál es la secuencia correcta de la "toma" (take) de un injerto libre? :: Imbibición plasmática → inosculación → revascularización → supervivencia estable ~ Inosculación → imbibición → necrosis → epitelización ~ Revascularización → imbibición → contracción → maduración ~ Supervivencia estable → inosculación → imbibición :: 0-48 h imbibición plasmática (difusión), 48-72 h inosculación (conexión de vasos), días 3-4 revascularización/perfusión efectiva, días 7-8 supervivencia estable. Requiere contacto íntimo e inmóvil con el lecho.
+
+[quiz] ¿Cuáles son las tres causas mayores de fracaso de un injerto libre? :: Separación del lecho, infección y movimiento ~ Anemia, obesidad y edad ~ Exceso de granulación, calor y luz ~ Sutura reabsorbible, drenaje y vendaje :: Hematoma/seroma/exudado SEPARAN el injerto (impiden difusión e inosculación), la INFECCIÓN disuelve la fibrina, y el MOVIMIENTO/cizallamiento rompe las conexiones capilares frágiles.
+
+## Bloque 5 · Puntos clave y posibles preguntas
 
 [acordeon] Posibles preguntas de examen (ábrelas) :: 1) Las 4 preguntas de decisión. 2) Los 3 plexos y cuál es crítico. 3) Por qué la disección distal debe ser profunda. 4) Fases de la cicatrización y sus eventos. 5) Infección vs contaminación vs colonización. 6) Granulación sana vs no sana. 7) Por qué el color solo no basta. 8) Falsa cicatrización felina. 9) Los 6 principios de Halsted. 10) Temperaturas de muerte celular y del colágeno. 11) Clasificación de heridas con ejemplos. 12) Presión del lavado (bolsa vs jeringa 18 G). 13) Qué NO aplicar a tejido viable. 14) Modalidades de cierre. 15) Los 4 elementos del plan. 16) Qué es el pinch test. 17) Walking sutures y contraindicaciones. 18) Técnica y propósito de la Z-plastia. 19) Las 4 uniones del pliegue axilar. 20) Subdérmico vs axial. 21) Por qué >180° es riesgoso. 22) Requisitos del lecho para injerto. 23) Por qué una incisión cerrada no es fuerte. 24) Perfusión y resistencia a infección. 25) Factores sistémicos que retrasan.
 
@@ -859,7 +962,29 @@ Manejo del dolor perioperatorio en perros y gatos (fisiopatología, evaluación 
 [flip] Rol de la ketamina subanestésica :: Antagonista NMDA; reduce wind-up/sensibilización central (adjunto).
 [flip] ¿Tratar reflejamente la bradicardia por alfa-2? :: No; evalúa presión y perfusión primero (subir FC en vasoconstricción ↑trabajo miocárdico).
 
-## Bloque 8 · Principios esenciales
+## Bloque 8 · Preguntas de opción múltiple (haz clic en tu respuesta)
+
+[quiz] ¿Cuál es la diferencia correcta entre nocicepción y dolor? :: La nocicepción es el proceso neural (puede ocurrir anestesiado); el dolor es la experiencia consciente ~ Son sinónimos ~ El dolor ocurre sin consciencia; la nocicepción requiere consciencia ~ La nocicepción solo ocurre en humanos :: La nocicepción (detectar, transmitir, modular el estímulo) puede darse en un paciente anestesiado SIN experiencia. El dolor es la vivencia consciente. Como el animal no lo reporta, se infiere del comportamiento.
+
+[quiz] ¿Qué es el fenómeno de "wind-up"? :: La respuesta de las neuronas espinales crece pese a un estímulo periférico constante ~ Un aumento del estímulo periférico ~ La pérdida total de la sensibilidad ~ Una reacción alérgica al anestésico :: El wind-up es sensibilización CENTRAL: con estímulo repetido de fibras A-delta y C, el asta dorsal se vuelve hiperexcitable y amplifica la respuesta aunque el estímulo periférico no cambie. Por eso conviene analgesia preventiva.
+
+[quiz] Perro al que no se le puede evaluar la movilidad. ¿Qué umbral del Glasgow CMPS-SF usas? :: ≥5/20 ~ ≥6/24 ~ ≥7/30 ~ ≥10/20 :: El CMPS-SF tiene DOS denominadores: ≥6/24 normalmente, pero ≥5/20 cuando la movilidad no se puede evaluar. Nunca intercambies los denominadores entre sí.
+
+[quiz] ¿Cuál es el umbral de intervención del UNESP-Botucatu MCPS en gatos (versión 30 puntos)? :: >7/30 ~ ≥5/20 ~ ≥6/24 ~ >15/30 :: El UNESP-Botucatu (30 puntos) apoya el rescate con un score >7/30 en la población postoperatoria validada. (El Glasgow Feline, en cambio, interviene a ≥5/20.)
+
+[quiz] ¿Por qué el butorfanol NO es buena opción como único analgésico para dolor quirúrgico intenso? :: Es agonista kappa / antagonista mu, con analgesia corta y leve ~ Es un agonista mu completo demasiado potente ~ No tiene ningún efecto analgésico ~ Solo sirve por vía oral :: El butorfanol (kappa agonista, mu antagonista) da analgesia breve y de baja intensidad, y puede REDUCIR el efecto de un agonista mu completo. Sirve para dolor leve, sedación en combinaciones o antitusivo, no para dolor intenso.
+
+[quiz] Sobre la bupivacaína, ¿qué afirmación es correcta y crítica para la seguridad? :: Nunca debe administrarse IV por su potencial cardiotóxico ~ Puede darse IV sin problema ~ Tiene inicio inmediato ~ Dura menos de 1 hora :: La bupivacaína NUNCA se da IV (es cardiotóxica). Además su inicio es lento (15-20 min) y dura ~4-6 h, así que hay que planear su tiempo y tener un plan sistémico listo antes de que se agote el bloqueo.
+
+[quiz] Una solución de bupivacaína al 0.5 %, ¿cuántos mg/mL contiene? :: 5 mg/mL ~ 0.5 mg/mL ~ 50 mg/mL ~ 2.5 mg/mL :: Regla de conversión: el % × 10 = mg/mL. Así 0.5 % = 5 mg/mL, 0.25 % = 2.5 mg/mL y 2 % = 20 mg/mL. Es clave para no pasarse de la dosis máxima acumulada.
+
+[quiz] Paciente con alfa-2 agonista que presenta bradicardia. ¿Qué es lo más correcto? :: Evaluar presión, pulso, perfusión y fase del fármaco antes de tratarla ~ Dar atropina de inmediato siempre ~ Ignorarla por completo ~ Aumentar la dosis del alfa-2 :: La bradicardia por alfa-2 suele acompañar a vasoconstricción con presión conservada. Subir la FC durante esa vasoconstricción AUMENTA el trabajo miocárdico. Por eso no se trata de forma refleja: primero evalúa presión y perfusión.
+
+[quiz] Paciente inquieto en recuperación tras opioide. ¿Cuál es el razonamiento correcto? :: La agitación puede ser dolor, disforia, hipoxemia, hipotermia, náusea o vejiga llena; hay que ligar conducta, fisiología y tiempo ~ Siempre es dolor: dar más opioide ~ Siempre es disforia: revertir con naloxona ~ Es normal, no hacer nada :: Dolor, ansiedad, delirio de emergencia, disforia, hipoxemia, hipotermia, náusea y distensión vesical TODOS producen agitación. Tratar a ciegas con más opioide (o revertir siempre) puede empeorar. Primero corrige causas reversibles y reevalúa el score.
+
+[quiz] Paciente con score conductual validado ALTO pero frecuencia cardíaca normal. ¿Qué haces? :: Dar analgesia de rescate: la FC normal no justifica negarla ~ No dar rescate porque la FC es normal ~ Esperar a que suba la FC ~ Repetir solo si vomita :: Las variables fisiológicas son CONTEXTO, no un score de dolor. Una FC normal no excluye dolor. Si la escala conductual validada supera el umbral, corresponde rescate; manda la tendencia global, no un valor aislado.
+
+## Bloque 9 · Principios esenciales
 
 [clave] Diez reglas de oro: (1) Anticipa el dolor, no esperes a verlo severo. (2) Controla nocicepción Y dolor en anestesia y recuperación. (3) Previene la sensibilización (analgesia antes y continuidad después). (4) Conducta = base; fisiología = contexto, no sustituto. (5) Una escala validada, bien aplicada, con su umbral; sigue tendencias. (6) Plan multimodal con propósito, con locorregional cuando sea apropiado. (7) Elige y monitoriza cada fármaco según especie, órganos y perfusión. (8) Sedación ≠ analgesia; agitación ≠ dolor. (9) La cirugía atraumática, la enfermería, la temperatura y la rehabilitación TAMBIÉN son analgesia. (10) Reevalúa tras cada intervención y cambia el plan si no mejora comodidad o función.`;
 
